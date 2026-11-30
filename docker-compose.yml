@@ -4,7 +4,7 @@ services:
   db:
     # The Alpine build of the same Postgres 17.11. The Debian image (postgres:17.11) crashed with a
     # general protection fault on a laptop CPU with AVX-512 (see docs/troubleshooting.md, entry 11).
-    image: postgres:17.11-alpine
+    image: postgres:17.12-alpine
     container_name: customer-compass-v3-db
     environment:
       POSTGRES_DB: customer_compass
@@ -256,7 +256,7 @@ services:
 
   langfuse-postgres:
     profiles: ["observability"]
-    image: postgres:17.11-alpine
+    image: postgres:17.12-alpine
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
