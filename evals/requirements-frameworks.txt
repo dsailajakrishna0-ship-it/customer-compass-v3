@@ -5,4 +5,4 @@
 # environment (the `just` recipes do this).
 langchain==1.5.2
 langchain-text-splitters==1.2.0
-langchain-qdrant==1.1.0
+langchain-qdrant==1.2.0
