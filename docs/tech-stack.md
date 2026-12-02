@@ -354,3 +354,49 @@ Versions and reasons: [ADR 0002](adr/0002-developer-tooling.md).
 - Keep the "Active" column accurate — if a stage promotes an alternative to
   the new default, update this file and record the decision in
   `docs/adr/` (one short file per decision).
+
+## Final stack as of 2026-12-02 (what the code uses today)
+
+The tables above show the stack stage by stage, with its history. This section is the **current picture in one place**, taken from `apps/api-py/pyproject.toml`, `evals/requirements-*.txt` and the [roadmap](roadmap.md) status. Update it when a stage changes what is in use.
+
+
+### The application (not AI)
+
+| Layer | Technology |
+| --- | --- |
+| Web screens | React 19, Vite, TypeScript, React Router |
+| API | FastAPI, Uvicorn |
+| CRM database | PostgreSQL 17 through asyncpg; Alembic migrations (SQLAlchemy, psycopg) |
+| Settings and logs | pydantic-settings, structlog, PyYAML (`models.yaml` holds the model catalogue) |
+| Packaging | Docker Compose, nginx for the web image, GHCR images, GitHub Releases |
+| Quality | ruff, mypy, pytest, ESLint, Vitest, pre-commit, just, Dev Container |
+| Supply chain | GitHub Actions, Dependabot, gitleaks, pip-audit, Trivy, lychee |
+
+### AI and RAG in the application
+
+| Area | Technology | Status |
+| --- | --- | --- |
+| **🟪LLM** access | 🟦LiteLLM gateway with an ordered fallback chain (retries, cool-down) over free 🟩OpenRouter models; a live model dropdown in the UI | In use |
+| **🟪Embeddings** | Google `gemini-embedding-001` (default); 🟦FastEmbed open model as an optional extra, kept for comparison | In use |
+| **🟪Vector search** | 🟩Qdrant with 🟪hybrid search (dense plus 🟪BM25 keyword vectors, merged by 🟪reciprocal rank fusion) | In use |
+| **🟪Reranker** | A hosted reranker | Optional, off by default |
+| **Ingestion** | 🟦Docling (`docling-slim`: Word and Excel) and `pypdfium2` (PDF), keeping page and sheet for citations | In use |
+| **🟪Tool calling** | 🟦MCP Python SDK with FastMCP over HTTP; native tool calling from Pydantic schemas; a confirmation gate and an audit log protect writes | In use |
+| **🟪Agents** | 🟦LangGraph with a Postgres 🟪checkpointer and a pause for 🟪human approval; a supervisor with specialist agents; multi-source routing as a graph | In use |
+| **🟪Guardrails** | Our own rule-based 🟪prompt-injection guard, delimited untrusted context, an output-side guard and a Postgres security audit log; an optional LLM-classifier mode (🟧Llama Guard pattern) | In use |
+| **Observability** | OpenTelemetry; an optional self-hosted 🟦Langfuse | Optional |
+| **Evals** | 🟦promptfoo; our own evaluation runner (🟪recall@k, 🟪MRR, tool choice, agent outcome); an optional 🟦DeepEval with a pinned 🟪judge model | In use |
+
+### LangChain and LangGraph: where each is used
+
+| Tool | Where | Default |
+| --- | --- | --- |
+| **🟦LangGraph** | A core dependency of the application: the agent graphs and the Postgres checkpointer pause | **In use** |
+| **🟦LangChain** | An optional alternative behind three settings in `app/frameworks/`: `CHUNKER_IMPL`, `RETRIEVAL_IMPL`, `AGENT_IMPL`. Installed separately with `evals/requirements-frameworks.txt`; not in `pyproject.toml` or `uv.lock`. Measured in [ADR 0026](adr/0026-chunker-manual-or-langchain.md), [0027](adr/0027-retrieval-manual-or-langchain.md) and [0028](adr/0028-agent-manual-or-prebuilt.md); each decision was to **keep our own code as the default** | **Off** (`manual`) |
+| **🟦LangChain and 🟦LangGraph** | The comparison lab in `comparisons/` (seven topics, one folder per approach) | Learning only |
+
+### Not built yet
+
+- 🟦NeMo Guardrails, Llama Guard and 🟦Presidio (a comparison, Stage 5.3).
+- Authentication, form libraries and Playwright (Stages 6 and 8).
+- The LangSmith-versus-Langfuse part of Stage 5.5.
