@@ -233,7 +233,7 @@ class TestFrameworkAgent:
     def test_langchain_messages_become_the_plain_dicts_our_gateway_takes(self):
         from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-        from app.frameworks.agent import _to_openai_messages
+        from app.frameworks.langchain_agent import _to_openai_messages
 
         system, plain = _to_openai_messages(
             [
@@ -255,10 +255,10 @@ class TestFrameworkAgent:
         assert plain[2] == {"role": "tool", "tool_call_id": "c1", "content": "E1 [doc] text"}
 
     def test_the_prebuilt_graph_keeps_the_same_state_and_shared_nodes(self):
-        from app.agent import workflow
-        from app.frameworks.agent import build_graph_frameworks
+        from app.agent.workflow.runs import account_review_run as workflow
+        from app.frameworks.langchain_agent import build_graph_frameworks
 
-        manual, prebuilt = workflow.build_graph(), build_graph_frameworks()
+        manual, prebuilt = workflow.build_account_review_graph(), build_graph_frameworks()
         shared = {"classify", "review", "prepare_revision", "draft"}
         assert shared <= set(manual.get_graph().nodes) & set(prebuilt.get_graph().nodes)
         assert "research" in prebuilt.get_graph().nodes

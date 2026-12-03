@@ -64,7 +64,7 @@ The server keeps a chat's history between requests, so a client sends only the n
 
 | Sub-stage | What | Status |
 | --- | --- | --- |
-| E6.1 to E6.5 | Resources and 🟪prompts on the 🟦MCP server, tools generated from the OpenAPI document (allowlist, reads only), a capability-listing client, 🟦LangChain MCP adapters in the comparison lab. [ADR 0046](adr/0046-tools-generated-from-openapi.md), [ADR 0047](adr/0047-mcp-resources-prompts-and-adapters.md), [guide](stages/E6-mcp-capabilities.md) | In review |
+| E6.1 to E6.5 | Resources and 🟪prompts on the 🟦MCP server, tools generated from the OpenAPI document (allowlist, reads only), a capability-listing client, 🟦LangChain 🟪MCP adapters in the comparison lab. [ADR 0046](adr/0046-tools-generated-from-openapi.md), [ADR 0047](adr/0047-mcp-resources-prompts-and-adapters.md), [guide](stages/E6-mcp-capabilities.md) | In review |
 
 | Route or setting | What it does |
 | --- | --- |

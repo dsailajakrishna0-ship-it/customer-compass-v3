@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 from app import tracing
+from app.agent.runtime.node_info import current_node
 
 StepKind = Literal["code", "tool", "agent", "gate", "supervisor"]
 StepStatus = Literal["ok", "error", "skipped"]
@@ -85,6 +86,9 @@ def _emit_span(step: TraceStep) -> None:
         "agent.step.input_chars": len(step.input_summary),
         "agent.step.output_chars": len(step.output_summary),
     }
+    node = current_node.get()
+    if node is not None:  # which node (function, kind, agent role, graph name) the step ran in
+        attributes.update(node.span_attributes())
     if tracing.capture_content():
         attributes["langfuse.observation.input"] = step.input_summary
         attributes["langfuse.observation.output"] = step.output_summary

@@ -54,7 +54,7 @@ Stages refer to [the roadmap](roadmap.md). "Seed" means it came with V2's final 
 | **🟦FastMCP** (streamable HTTP) | A long-running tool server instead of a new process per chat turn | 2.2 | Planned |
 | **🟦MCP resources and 🟪prompts** (official `mcp` SDK 2.3) | The other two things a server can offer besides tools: read-only data and person-picked templates | E6 | In review |
 | **Tools generated from an OpenAPI document** (own generator, allowlist) | One reviewed list decides which API reads become tools | E6 | In review |
-| **langchain-mcp-adapters** (lab only) | Client side: turns a server's tools, resources and prompts into 🟦LangChain objects | E6 | Lab only |
+| **🟪langchain-mcp-adapters** (lab only) | Client side: turns a server's tools, resources and prompts into 🟦LangChain objects | E6 | Lab only |
 | **🟦LangGraph** (+ Postgres 🟪checkpointer) | Models the agent steps as a graph, pausable for 🟪human approval | 3.2 | In use |
 | **🟪Hybrid search + 🟪reranker** (Qdrant, 🟦FastEmbed) | Combines keyword and meaning search, then re-orders results | 4.1 | In use (hybrid; reranker optional, off by default) |
 | **🟦Docling** (light `docling-slim`) + `pypdfium2` | Reads Word and spreadsheets (Docling) and PDFs (`pypdfium2`), keeping page and sheet for citations | 4.2 | In use |
@@ -91,7 +91,7 @@ choice**, never a silent replacement. Two mechanisms are used:
    `app/config.py`): for example `OPENROUTER_MODEL` for the default chat
    model, with the default model, the fallback chain and the free-model list
    in `apps/api-py/models.yaml`.
-2. **Live UI selector, per request** (the chat model): the web app lets the
+2. **Live UI selector, per request** (the 🟪chat model): the web app lets the
    user pick any currently available free 🟩OpenRouter model from a dropdown on
    every message, no restart needed (the list comes from `GET
    /api/v1/llm/models`, with `models.yaml` as the fallback), with paid
@@ -397,6 +397,8 @@ The tables above show the stack stage by stage, with its history. This section i
 | **🟦LangGraph** | A core dependency of the application: the agent graphs and the Postgres checkpointer pause | **In use** |
 | **🟦LangChain** | An optional alternative behind three settings in `app/frameworks/`: `CHUNKER_IMPL`, `RETRIEVAL_IMPL`, `AGENT_IMPL`. Installed separately with `evals/requirements-frameworks.txt`; not in `pyproject.toml` or `uv.lock`. Measured in [ADR 0026](adr/0026-chunker-manual-or-langchain.md), [0027](adr/0027-retrieval-manual-or-langchain.md) and [0028](adr/0028-agent-manual-or-prebuilt.md); each decision was to **keep our own code as the default** | **Off** (`manual`) |
 | **🟦LangChain and 🟦LangGraph** | The comparison lab in `comparisons/` (seven topics, one folder per approach) | Learning only |
+
+For the code level (which file builds each graph, how pause and resume works, and what stays plain code), read the [LangGraph and LangChain code walkthrough](code-walkthrough-langgraph-langchain.md).
 
 ### Not built yet
 

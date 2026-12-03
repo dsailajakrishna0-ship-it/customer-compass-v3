@@ -16,7 +16,7 @@ The write-up of the Python comparison lab ([plan](E5-comparison-lab.md), code in
 | **🟪RAG 🟪retrieval** ([0039](../adr/0039-comparison-lab-rag-retrieval-with-langchain.md)) | `similarity_search_with_score` | not its job | 115 | **the scale of the score**: two helpers rescale to `(cosine + 1) / 2` |
 | **Observability** ([0040](../adr/0040-comparison-lab-observability.md)) | callbacks | stream updates | 69 and 64 | **what each hook can see**: callbacks miss a tool that does not exist; stream updates miss a failed node and per-tool time |
 | **🟪Agent with an approval pause** ([0041](../adr/0041-comparison-lab-agent-with-approval-pause.md)) | `create_agent` + human-approval middleware | `StateGraph`, `interrupt()`, 🟪checkpointer | 160 and 104 | **who decides the steps**: the model (3 model calls, may never pause) or our graph (1 model call) |
-| **Conversation memory** ([0042](../adr/0042-comparison-lab-conversation-memory.md)) | message history + `trim_messages` | checkpointer + thread id | 119 and 128 | **deprecation** of the LangChain classes; the checkpointer **cannot prune** |
+| **Conversation memory** ([0042](../adr/0042-comparison-lab-conversation-memory.md)) | message history + `trim_messages` | checkpointer + 🟪thread id | 119 and 128 | **deprecation** of the LangChain classes; the checkpointer **cannot prune** |
 | **🟪Multi-agent patterns** ([0043](../adr/0043-comparison-lab-multi-agent-patterns.md)) | not used | four patterns on one engine | 57, 142, 115, 144 | **who decides what is next**; the rules are 405 shared lines |
 
 The shared code that is not the comparison: the HTTP faces, the CRM tools, the scripted model and, for memory and the teams, the rules (`lab_common/`). **268 tests**, none needing a key or the network, run in CI.
@@ -26,7 +26,7 @@ The shared code that is not the comparison: the HTTP faces, the CRM tools, the s
 | | Gave without our code | Stayed ours in every module |
 | --- | --- | --- |
 | **🟦LangChain** | the model wrapper and its token usage; `@tool` schemas written from a signature and a docstring; a tool loop; a 🟪text splitter with character offsets; a 🟧Gemini 🟪embedding class that batches 100 per request and puts the key in a header; a 🟩Qdrant store; `trim_messages` for a window | the **rules**: limits and what happens at them, wrapping tool results as data, the floor on a 🟪cosine, the order of embed-then-replace, the length check of a vector, error text that never echoes a library's message |
-| **🟦LangGraph** | state, nodes, edges, conditional edges, child graphs; a 🟪checkpointer; `interrupt()` and `Command(resume=...)`; stream updates; an exception raised in a node reaching the caller unchanged | **every limit** (its own is 10,007 steps), the allowed lists, who may pause what, bounding memory, and the deciding of who works next |
+| **🟦LangGraph** | state, nodes, edges, 🟪conditional edges, child graphs; a 🟪checkpointer; `interrupt()` and `Command(resume=...)`; stream updates; an exception raised in a node reaching the caller unchanged | **every limit** (its own is 10,007 steps), the allowed lists, who may pause what, bounding memory, and the deciding of who works next |
 
 **The pattern is a small part of the code; the rules around it are most of it.** The shared rules file of the 🟪multi-agent module (405 lines) is seven times the supervisor pattern's own file (57 lines).
 

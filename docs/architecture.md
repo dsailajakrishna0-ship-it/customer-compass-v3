@@ -11,7 +11,7 @@ For the per-stage build history, see [tech-stack.md](tech-stack.md) and the
 
 ## System diagram
 
-> In short: **React + Vite** is the browser UI, **FastAPI** is the backend, **Postgres** holds the CRM tables (schema built by Alembic migrations), **🟩Qdrant** is the 🟪vector DB, **🟩OpenRouter** gives access to hosted free generating models (through the 🟦LiteLLM gateway), and Google **`gemini-embedding-001`** is the 🟪embedding model (text → vectors, not a chat model).
+> In short: **React + Vite** is the browser UI, **FastAPI** is the backend, **Postgres** holds the CRM tables (schema built by Alembic migrations), **🟩Qdrant** is the 🟪vector DB, **🟩OpenRouter** gives access to hosted free generating models (through the 🟦LiteLLM gateway), and Google **`gemini-embedding-001`** is the 🟪embedding model (text → vectors, not a 🟪chat model).
 
 ```
 ┌─────────────────────────────┐
@@ -75,14 +75,14 @@ stage: [tech-stack.md](tech-stack.md).
 | --- | --- | --- | --- |
 | **1 — CRM Foundation** | **PostgreSQL** (companies, contacts, deals, interactions) | Structured CRM data exists at all; no 🟪LLM/AI yet | — |
 | **2 — First 🟪LLM Chat** | A small local model (`qwen2.5:3b`; removed in V3 sub-stage 1.3), `/api/v1/chat` | First chat/completion endpoint; no CRM data access yet | Stage 1 DB (unused by chat so far) |
-| **3 — Basic 🟪RAG** | **🟪Embeddings** + 🟪vector search, `/api/v1/chat/rag` (originally a local `mxbai-embed-large` embedding model + **`pgvector`** in the same Postgres DB; in v2 now **Google `gemini-embedding-001`** + **🟩Qdrant**) | Answers grounded in 🟪retrieved, cited document 🟪chunks instead of the model's own knowledge | Stage 1 DB, Stage 2 chat model |
+| **3 — Basic 🟪RAG** | **🟪Embeddings** + 🟪vector search, `/api/v1/chat/rag` (originally a local `mxbai-embed-large` embedding model + **`pgvector`** in the same Postgres DB; in v2 now **Google `gemini-embedding-001`** + **🟩Qdrant**) | Answers grounded in 🟪retrieved, cited document 🟪chunks instead of the model's own knowledge | Stage 1 DB, Stage 2 🟪chat model |
 | **4 — Cloud 🟪LLM Provider** | **🟩OpenRouter** (cloud, free tier), `GET /api/v1/llm/models`, Model dropdown in UI | Live, per-request choice of hosted model (V2 also offered a local/cloud switch; V3 is cloud-only) | Stage 2 chat plumbing |
 | **5 — Realistic CRM 🟪RAG** | **Query router** (`chat/router.py`, a keyword classifier that picks DB facts vs. documents), **`crm/queries.py`**, `/api/v1/chat/crm`, 3-way chat-mode selector | Questions routed to structured SQL facts, document retrieval, or both — and the UI visibly separates "verified facts" from "cited claims" | Stage 1 DB, Stage 3 retrieval |
 | **6 — 🟪Retrieval Evaluation** | **🟦promptfoo** 🟪eval suite (`evals/`; a harness that sends test questions to the live API and grades the answers), 🟪LLM-as-judge rubric (a second model, `qwen2.5:7b`, grades the answers) | Retrieval/grounding correctness and refusal behavior are now measurable, not just manually eyeballed — used to empirically tune `MIN_SIMILARITY` | Stage 3 retrieval, Stage 5 CRM routing |
 | **7 — Production Concerns** | **Cross-provider auto-fallback** (retry once on the other provider), **per-request `usage` telemetry** | A failing provider no longer surfaces a hard error — it silently retries on the other provider and *tells you it did* (fallback flag + cost/latency footer in UI) | Stage 4 dual providers |
 | **8 — 🟪Prompt-Injection 🟪Guardrails** | **Rule-based input/document guard** (the 🟪prompt guard, a text scan for injection phrases), `<untrusted_context>` delimiting, `guardrail` field on every response | Injection attempts (direct or planted in a document) are neutralized in place and surfaced visibly, instead of silently succeeding or blocking the whole request | Stage 3 document ingestion, Stage 5 CRM chat, Stage 7 visibility pattern |
 | **9 — 🟪Tool Calling (🟦MCP)** | **🟦MCP server/client** (`app/mcp/`; MCP is a protocol that exposes tools to the model), native tool calling (since 2.1; Pydantic schemas in `app/mcp/schemas.py`), `/api/v1/chat/tools`, **`tasks`**/**`tool_audit_log`** (records every tool call) tables | Model can call live tools **mid-conversation** (read CRM/docs, propose+confirm a mutating action) instead of everything being stuffed into the prompt upfront | Stage 1 DB, Stage 3 retrieval, Stage 5 CRM queries, Stage 8 guardrail (applied to tool results too) |
-| **10 — 🟪Agentic Assistant** | **`app/agent/`** (3 agents: Analyst, Reviewer, Task Drafter; orchestration is plain code), `POST /api/v1/agent/recommend` and `/agent/confirm`, an inspectable trace, the "Account follow-up agent" chat mode — see [part-4-autonomy-protocols/10-agentic-assistant.md](v2-baseline/part-4-autonomy-protocols/10-agentic-assistant.md) | A bounded multi-step review (max 8 steps, 180 s) that ends in a confirmation gate; only `/agent/confirm` can create a task. Which pattern to use when: [agent-boundaries.md](agent-boundaries.md) | Stage 9 tools, Stage 8 guardrails, Stage 5 CRM queries |
+| **10 — 🟪Agentic Assistant** | **`app/agent/`** (3 agents: Analyst, Reviewer, Task Drafter; orchestration is plain code; layout in [agents-and-nodes.md](agents-and-nodes.md)), `POST /api/v1/agent/recommend` and `/agent/confirm`, an inspectable trace, the "Account follow-up agent" chat mode — see [part-4-autonomy-protocols/10-agentic-assistant.md](v2-baseline/part-4-autonomy-protocols/10-agentic-assistant.md) | A bounded multi-step review (max 8 steps, 180 s) that ends in a confirmation gate; only `/agent/confirm` can create a task. Which pattern to use when: [agent-boundaries.md](agent-boundaries.md) | Stage 9 tools, Stage 8 guardrails, Stage 5 CRM queries |
 
 ## Why two databases
 
@@ -112,7 +112,7 @@ the local one (sub-stage 1.3, [ADR 0010](adr/0010-cloud-only-models.md)):
   (`app/llm/gateway.py`, sub-stage 1.2): a failing model hands over to the next one in an ordered chain
   (`models.yaml`), with retries for timeouts and server errors (full design:
   [Stage 1 guide](stages/01-model-layer.md#concept-4--calling-models-safely-the-model-gateway)).
-- **No local fallback:** without an `OPENROUTER_API_KEY` there is no chat model, and the API says so clearly.
+- **No local fallback:** without an `OPENROUTER_API_KEY` there is no 🟪chat model, and the API says so clearly.
 
 🟪Embeddings are separate from chat 🟪inference: they always come from Google's
 `gemini-embedding-001` (768-dim, needs `GOOGLE_API_KEY`).

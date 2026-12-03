@@ -27,6 +27,7 @@ Start here. The repo is the V3 learning project, seeded from `customer-compass-v
 | [tech-stack.md](tech-stack.md) | **Single source of truth** for the technology in use, what each replaced, and free alternatives. |
 | [api-reference.md](api-reference.md) | Every HTTP endpoint, request and response shape, error shape. |
 | [agent-boundaries.md](agent-boundaries.md) | Which pattern to use for which question (SQL, RAG, tool calling, workflow, agents). |
+| [agents-and-nodes.md](agents-and-nodes.md) | Where the agents, nodes and graphs live under `app/agent/`, how to tell them apart, the naming rules, and which of our agents really decide. |
 | [agent-models.md](agent-models.md) | Which kind of model each agent and model call needs, and a checklist for new agents. |
 | [agent-tool-calling-guide.md](agent-tool-calling-guide.md) | **Tool calling for this app's APIs, both ends.** How to add a tool to the app's own copilot, and how a separate agent can use a few of the app's APIs safely: what to do in the app, what to do in the agent, a worked example with real endpoints, a checklist and what can go wrong. |
 | [port-status.md](port-status.md) | The Java sibling repo, the planned claims project, and how far the Java edition has caught up. |
@@ -40,12 +41,13 @@ Start here. The repo is the V3 learning project, seeded from `customer-compass-v
 | [acceptance-runbook.md](acceptance-runbook.md) | One linear walk through every Stage 0 to 4 PR: start, questions to type, expected results, stop or undo. |
 | [smoke-test.md](smoke-test.md) | The quick path (about 30 minutes): the same checks as the runbook, short, with the re-ingest step after every wipe. |
 | [hand-test-script.md](hand-test-script.md) | One page, about 20 minutes with keys: the same three questions on the application and on every comparison-lab backend, what to look for, and what the small sample data can and cannot prove. |
+| [code-walkthrough-langgraph-langchain.md](code-walkthrough-langgraph-langchain.md) | The code level of the Python app: what the account follow-up agent does, LangGraph and LangChain terms, the graphs step by step with file and line, pause and resume, and an interview cheat sheet. |
 | [troubleshooting.md](troubleshooting.md) | Known local-startup issues and how to use the chat panel. |
 | [../evals/README.md](../evals/README.md) | The promptfoo evaluation suites. |
 
 ## Learning record (V2 baseline)
 
-[v2-baseline/](v2-baseline/README.md) holds the frozen Stage 1–10 documents: how each part was hand-built in V2, with the goal, scope, acceptance criteria and honest limits. They are the "before" that V3 stages compare against. For the code level (what `MCPServer`, an agent module or a tool loop actually do), read the [V2 code walkthrough](v2-baseline/code-walkthrough.md).
+[v2-baseline/](v2-baseline/README.md) holds the frozen Stage 1–10 documents: how each part was hand-built in V2, with the goal, scope, acceptance criteria and honest limits. They are the "before" that V3 stages compare against. For the code level (what `MCPServer`, an agent module or a tool loop actually do), read the [V2 code walkthrough](v2-baseline/code-walkthrough.md); for how the V3 Python app uses LangGraph and LangChain, read the [LangGraph and LangChain walkthrough](code-walkthrough-langgraph-langchain.md).
 
 ## Conventions
 

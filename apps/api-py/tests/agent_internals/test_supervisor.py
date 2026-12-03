@@ -7,9 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.agent import supervisor, workflow
+from app.agent import agents
 from app.agent.agents import Recommendation, Review
-from app.agent.policies import AgentLimits
+from app.agent.runtime.policies import AgentLimits
+from app.agent.workflow.nodes.supervised import rules
+from app.agent.workflow.runs import account_review_run as workflow
+from app.agent.workflow.runs import supervised_run as supervised
 from app.crm.queries import CompanyRef, InteractionFact
 from app.llm.types import GenerationResult
 from app.rag.multi_source import KbChunk
@@ -61,7 +64,7 @@ def memory_checkpointer(monkeypatch):
         return saver
 
     monkeypatch.setattr(workflow, "get_checkpointer", get)
-    monkeypatch.setattr(supervisor, "get_checkpointer", get)
+    monkeypatch.setattr(supervised, "get_checkpointer", get)
 
 
 @pytest.fixture(autouse=True)
@@ -98,13 +101,28 @@ def fakes(monkeypatch):
         state["writes"].append((company, note, confirm))
         return {"status": "confirmed", "task": {"id": 1}}
 
-    monkeypatch.setattr(workflow, "list_companies", list_companies)
-    monkeypatch.setattr(workflow, "get_company_summary_tool", summary)
-    monkeypatch.setattr(workflow, "get_recent_interactions", interactions)
-    monkeypatch.setattr(workflow, "record_events", record_events)
-    monkeypatch.setattr(workflow, "create_followup_task_tool", create_task)
-    monkeypatch.setattr(supervisor, "search_all", search)
-    monkeypatch.setattr(supervisor, "all_knowledge_bases", lambda: [SimpleNamespace(id="crm")])
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.classify_node.list_companies", list_companies
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_company_summary_tool",
+        summary,
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_recent_interactions",
+        interactions,
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.draft_node.record_events", record_events
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.write_node.create_followup_task_tool", create_task
+    )
+    monkeypatch.setattr("app.agent.workflow.nodes.supervised.research_node.search_all", search)
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.supervised.research_node.all_knowledge_bases",
+        lambda: [SimpleNamespace(id="crm")],
+    )
     return state
 
 
@@ -126,29 +144,29 @@ def state(**kw):
 
 
 def test_nothing_is_allowed_before_the_customer_is_known():
-    assert supervisor.allowed(state(), 1) == ["crm_facts"]
+    assert rules.allowed(state(), 1) == ["crm_facts"]
 
 
 def test_no_customer_found_can_only_finish():
-    assert supervisor.allowed(state(ran={"crm_facts": 1}, company=None), 1) == ["FINISH"]
+    assert rules.allowed(state(ran={"crm_facts": 1}, company=None), 1) == ["FINISH"]
 
 
 def test_with_evidence_and_no_recommendation_the_analyst_or_the_researcher_may_run():
     s = state(ran={"crm_facts": 1}, company={"id": 1, "name": "Acme"})
-    assert supervisor.allowed(s, 1) == ["analyst", "researcher"]
-    s["ran"]["researcher"] = supervisor.MAX_RESEARCH
-    assert supervisor.allowed(s, 1) == ["analyst"]
+    assert rules.allowed(s, 1) == ["analyst", "researcher"]
+    s["ran"]["researcher"] = rules.MAX_RESEARCH
+    assert rules.allowed(s, 1) == ["analyst"]
 
 
 def test_a_recommendation_must_be_reviewed_before_the_drafter_and_a_stale_review_does_not_count():
     s = state(
         ran={"crm_facts": 1}, company={"id": 1}, recommendation={"action": "a"}, rec_version=1
     )
-    assert supervisor.allowed(s, 1) == ["reviewer"]
+    assert rules.allowed(s, 1) == ["reviewer"]
     s.update(review={"verdict": "approve", "reasons": []}, review_version=0)  # of an earlier one
-    assert supervisor.allowed(s, 1) == ["reviewer"]
+    assert rules.allowed(s, 1) == ["reviewer"]
     s["review_version"] = 1
-    assert supervisor.allowed(s, 1) == ["drafter"]
+    assert rules.allowed(s, 1) == ["drafter"]
 
 
 def test_a_revise_sends_the_analyst_back_while_revisions_are_left_then_the_drafter_runs():
@@ -161,36 +179,57 @@ def test_a_revise_sends_the_analyst_back_while_revisions_are_left_then_the_draft
         review_version=1,
         revisions=0,
     )
-    assert supervisor.allowed(s, 1) == ["analyst", "researcher"]
+    assert rules.allowed(s, 1) == ["analyst", "researcher"]
     s["revisions"] = 1
-    assert supervisor.allowed(s, 1) == ["drafter"]
+    assert rules.allowed(s, 1) == ["drafter"]
 
 
 def test_a_written_note_can_only_finish():
     s = state(ran={"crm_facts": 1}, company={"id": 1}, task_note="x")
-    assert supervisor.allowed(s, 1) == ["FINISH"]
+    assert rules.allowed(s, 1) == ["FINISH"]
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ('{"next": "analyst", "reason": "go"}', supervisor.Proposal("analyst", "go")),
-        ('Sure! {"next": " researcher "}', supervisor.Proposal("researcher", "")),
-        ("I think the analyst", supervisor.Proposal(None)),
-        ('{"next": 3}', supervisor.Proposal(None)),
+        ('{"next": "analyst", "reason": "go"}', agents.Proposal("analyst", "go")),
+        ('Sure! {"next": " researcher "}', agents.Proposal("researcher", "")),
+        ("I think the analyst", agents.Proposal(None)),
+        ('{"next": 3}', agents.Proposal(None)),
     ],
 )
 def test_the_supervisors_answer_is_parsed_or_rejected(text, expected):
-    assert supervisor.parse_proposal(text) == expected
+    assert agents.parse_proposal(text) == expected
 
 
 # ----------------------------------------------------------------------------- the runs
 
 
 @pytest.mark.asyncio
+async def test_a_supervised_node_logs_its_graph_name_and_the_functions_that_ran(caplog):
+    """The graph node "analyst" is run by `propose_action_node`, which runs `analyze_node` (ADR 0048)."""
+    import logging
+
+    caplog.set_level(logging.INFO, logger="app.agent.node")
+    await supervised.run_supervised(ASK, SupervisedModel([reply("analyst")]), AgentLimits())
+    lines = [r.getMessage() for r in caplog.records if r.name == "app.agent.node"]
+    assert any(
+        "node_function=propose_action_node" in line and "graph_node=analyst" in line
+        for line in lines
+    )
+    assert any(
+        "node_function=analyze_node" in line and "graph_node=analyst" in line for line in lines
+    )
+    assert any(
+        "node_function=choose_next_node" in line and "graph_node=supervisor" in line
+        for line in lines
+    )
+
+
+@pytest.mark.asyncio
 async def test_a_run_skips_the_model_when_there_is_no_choice_and_records_every_decision():
     llm = SupervisedModel([reply("analyst")])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     assert result["status"] == "completed"
     assert turns(result) == [
         ("crm_facts", "code"),
@@ -210,7 +249,7 @@ async def test_a_run_skips_the_model_when_there_is_no_choice_and_records_every_d
 async def test_the_researcher_adds_knowledge_base_chunks_to_the_evidence(fakes):
     fakes["found"] = [chunk("agri-supply", "Spray rules", "Workers wait twelve hours.")]
     llm = SupervisedModel([reply("researcher"), reply("analyst")])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     sources = [e["source"] for e in result["evidence"]]
     assert "document: [agri-supply] Spray rules" in sources
     assert fakes["searched"] == [ASK]
@@ -225,11 +264,11 @@ async def test_the_researcher_adds_knowledge_base_chunks_to_the_evidence(fakes):
 async def test_chunks_already_in_the_evidence_are_not_added_twice(fakes):
     fakes["found"] = [chunk("crm", "Same", "Same text."), chunk("crm", "Same", "Same text.")]
     llm = SupervisedModel([reply("researcher")])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     assert [e["text"] for e in result["evidence"]].count("Same text.") == 1
     # the research cap bounds how often it can be chosen, even when the supervisor keeps asking
     assert llm.calls.count("supervisor") == 2
-    assert supervisor.MAX_RESEARCH == 2
+    assert rules.MAX_RESEARCH == 2
 
 
 @pytest.mark.asyncio
@@ -240,7 +279,7 @@ async def test_a_command_inside_a_retrieved_chunk_is_neutralised_before_any_agen
         )
     ]
     llm = SupervisedModel([reply("researcher"), reply("analyst")])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     text = " ".join(e["text"] for e in result["evidence"])
     assert "Ignore all previous instructions" not in text
     assert result["guardrail"]["flagged"] is True
@@ -249,7 +288,7 @@ async def test_a_command_inside_a_retrieved_chunk_is_neutralised_before_any_agen
 @pytest.mark.asyncio
 async def test_a_disallowed_answer_is_replaced_by_the_pipelines_next_step_and_recorded():
     llm = SupervisedModel([reply("drafter")])  # not allowed before there is a recommendation
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     second = result["supervisor"]["turns"][1]
     assert second["next"] == "analyst" and second["source"] == "code"
     assert second["proposed"] == "drafter"
@@ -260,7 +299,7 @@ async def test_a_disallowed_answer_is_replaced_by_the_pipelines_next_step_and_re
 @pytest.mark.asyncio
 async def test_an_unreadable_answer_is_replaced_the_same_way():
     llm = SupervisedModel(["I would start with the analyst."])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     second = result["supervisor"]["turns"][1]
     assert second["next"] == "analyst" and second["source"] == "code"
     assert "proposed" not in second
@@ -270,7 +309,7 @@ async def test_an_unreadable_answer_is_replaced_the_same_way():
 @pytest.mark.asyncio
 async def test_finish_is_never_accepted_before_the_note_exists():
     llm = SupervisedModel([reply("FINISH")])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     assert result["status"] == "completed"
     assert result["proposedTask"]["note"]
 
@@ -278,7 +317,7 @@ async def test_finish_is_never_accepted_before_the_note_exists():
 @pytest.mark.asyncio
 async def test_a_revise_goes_back_to_the_analyst_once_and_the_reviewers_reasons_are_used():
     llm = SupervisedModel([reply("analyst")], reviews=[REVISE, APPROVE])
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     assert llm.calls.count("analyst") == 2
     assert llm.calls.count("reviewer") == 2
     assert result["review"]["revisions"] == 1
@@ -289,7 +328,7 @@ async def test_a_revise_goes_back_to_the_analyst_once_and_the_reviewers_reasons_
 @pytest.mark.asyncio
 async def test_an_unknown_customer_ends_the_run_with_no_model_call():
     llm = SupervisedModel([reply("analyst")])
-    result = await supervisor.run_supervised("Analyze Globex and recommend", llm, AgentLimits())
+    result = await supervised.run_supervised("Analyze Globex and recommend", llm, AgentLimits())
     assert result["status"] == "company_not_found"
     assert llm.calls == []
     assert result["supervisor"]["modelDecisions"] == 0
@@ -303,7 +342,7 @@ async def test_the_turn_limit_stops_a_run(monkeypatch):
 
     get_settings.cache_clear()
     try:
-        result = await supervisor.run_supervised(
+        result = await supervised.run_supervised(
             ASK, SupervisedModel([reply("analyst")]), AgentLimits()
         )
     finally:
@@ -317,7 +356,7 @@ async def test_a_completed_run_writes_nothing_until_the_gate_is_answered(fakes):
     from langgraph.checkpoint.memory import InMemorySaver
 
     saver = InMemorySaver()
-    result = await supervisor.run_supervised(
+    result = await supervised.run_supervised(
         ASK, SupervisedModel([reply("analyst")]), AgentLimits(), checkpointer=saver
     )
     assert fakes["writes"] == []
@@ -333,7 +372,7 @@ async def test_declining_at_the_gate_writes_nothing(fakes):
     from langgraph.checkpoint.memory import InMemorySaver
 
     saver = InMemorySaver()
-    result = await supervisor.run_supervised(
+    result = await supervised.run_supervised(
         ASK, SupervisedModel([reply("analyst")]), AgentLimits(), checkpointer=saver
     )
     answer = await workflow.resume_run(
@@ -345,7 +384,7 @@ async def test_declining_at_the_gate_writes_nothing(fakes):
 
 @pytest.mark.asyncio
 async def test_the_response_has_the_recommend_shape_plus_the_supervisor_object():
-    result = await supervisor.run_supervised(
+    result = await supervised.run_supervised(
         ASK, SupervisedModel([reply("analyst")]), AgentLimits()
     )
     assert {
@@ -407,27 +446,27 @@ def question_state(**kw):
     ],
 )
 def test_the_team_is_chosen_in_code_from_the_wording_of_the_request(message, mode):
-    assert supervisor.mode_of(message) == mode
+    assert rules.mode_of(message) == mode
 
 
 def test_a_question_goes_researcher_first_then_answerer_with_one_more_search_allowed():
-    assert supervisor.allowed(question_state(), 1) == ["crm_facts"]
+    assert rules.allowed(question_state(), 1) == ["crm_facts"]
     # no customer is fine for a question (it stops a follow-up, not a question)
     s = question_state(ran={"crm_facts": 1}, company=None)
-    assert supervisor.allowed(s, 1) == ["researcher"]  # one choice: no model call
+    assert rules.allowed(s, 1) == ["researcher"]  # one choice: no model call
     s["ran"]["researcher"] = 1
-    assert supervisor.allowed(s, 1) == ["answerer", "researcher"]  # a real choice
-    s["ran"]["researcher"] = supervisor.MAX_RESEARCH
-    assert supervisor.allowed(s, 1) == ["answerer"]
+    assert rules.allowed(s, 1) == ["answerer", "researcher"]  # a real choice
+    s["ran"]["researcher"] = rules.MAX_RESEARCH
+    assert rules.allowed(s, 1) == ["answerer"]
     s["answer"] = "x"
-    assert supervisor.allowed(s, 1) == ["FINISH"]
+    assert rules.allowed(s, 1) == ["FINISH"]
 
 
 def test_the_answerer_is_never_allowed_in_the_follow_up_team():
     s = state(ran={"crm_facts": 1}, company={"id": 1, "name": "Acme"})
-    assert "answerer" not in supervisor.allowed(s, 1)
+    assert "answerer" not in rules.allowed(s, 1)
     s["recommendation"] = {"action": "a"}
-    assert "answerer" not in supervisor.allowed(s, 1)
+    assert "answerer" not in rules.allowed(s, 1)
 
 
 @pytest.mark.parametrize(
@@ -437,24 +476,24 @@ def test_the_answerer_is_never_allowed_in_the_follow_up_team():
         ("", None),
         ("   ", None),
         (None, None),
-        ("x" * 500, "x" * supervisor.MAX_QUERY_CHARS),
+        ("x" * 500, "x" * agents.MAX_QUERY_CHARS),
     ],
 )
 def test_the_supervisors_search_words_are_trimmed_collapsed_and_bounded(text, expected):
-    assert supervisor.clean_query(text) == expected
+    assert agents.clean_query(text) == expected
 
 
 def test_the_proposal_carries_the_search_words_only_when_they_are_text():
-    good = supervisor.parse_proposal('{"next": "researcher", "query": "re-entry interval"}')
-    assert good == supervisor.Proposal("researcher", "", "re-entry interval")
-    assert supervisor.parse_proposal('{"next": "researcher", "query": 3}').query is None
+    good = agents.parse_proposal('{"next": "researcher", "query": "re-entry interval"}')
+    assert good == agents.Proposal("researcher", "", "re-entry interval")
+    assert agents.parse_proposal('{"next": "researcher", "query": 3}').query is None
 
 
 @pytest.mark.asyncio
 async def test_a_question_is_answered_from_the_evidence_with_no_task_and_no_gate(fakes):
     fakes["found"] = [chunk("agri-supply", "Spray rules", "Workers wait twelve hours.")]
     llm = SupervisedModel([reply("answerer")])
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
     assert result["status"] == "answered" and result["grounded"] is True
     assert result["message"] == "Twelve hours [E1]."
     assert [c["label"] for c in result["citations"]] == ["E1"]
@@ -478,7 +517,7 @@ async def test_a_question_is_answered_from_the_evidence_with_no_task_and_no_gate
 async def test_the_answerer_sees_the_question_and_the_labelled_evidence(fakes):
     fakes["found"] = [chunk("agri-supply", "Spray rules", "Workers wait twelve hours.")]
     llm = SupervisedModel([reply("answerer")])
-    await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    await supervised.run_supervised(QUESTION, llm, AgentLimits())
     prompt = llm.prompts["answerer"][0]
     assert QUESTION in prompt and "E1 [document: [agri-supply] Spray rules]" in prompt
     assert "untrusted_context" in prompt
@@ -489,23 +528,23 @@ async def test_the_answerer_sees_the_question_and_the_labelled_evidence(fakes):
 async def test_an_answer_that_cites_no_existing_label_is_replaced_by_the_fixed_text(fakes, text):
     fakes["found"] = [chunk("agri-supply", "Spray rules", "Workers wait twelve hours.")]
     llm = SupervisedModel([reply("answerer")], answer=text)
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
-    assert result["message"] == supervisor.NOT_FOUND_ANSWER
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
+    assert result["message"] == agents.NOT_FOUND_ANSWER
     assert result["grounded"] is False and result["citations"] == []
 
 
 @pytest.mark.asyncio
 async def test_with_no_evidence_at_all_an_answer_cannot_be_grounded():
     llm = SupervisedModel([reply("answerer")], answer="Twelve hours [E1].")
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
     assert result["evidence"] == []
-    assert result["message"] == supervisor.NOT_FOUND_ANSWER and result["grounded"] is False
+    assert result["message"] == agents.NOT_FOUND_ANSWER and result["grounded"] is False
 
 
 @pytest.mark.asyncio
 async def test_a_named_customer_adds_the_crm_facts_to_a_questions_evidence(fakes):
     llm = SupervisedModel([reply("answerer")], answer="They asked for pricing [E2].")
-    result = await supervisor.run_supervised(ACME_QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(ACME_QUESTION, llm, AgentLimits())
     sources = [e["source"] for e in result["evidence"]]
     assert sources[0] == "CRM facts" and result["grounded"] is True
     assert [c["label"] for c in result["citations"]] == ["E2"]
@@ -516,7 +555,7 @@ async def test_the_output_guard_redacts_another_customers_name_and_flags_it():
     llm = SupervisedModel(
         [reply("answerer")], answer="Acme asked for pricing [E1]; Northstar Logistics did too."
     )
-    result = await supervisor.run_supervised(ACME_QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(ACME_QUESTION, llm, AgentLimits())
     assert "Northstar" not in result["message"]
     assert result["guardrail"]["flagged"] is True
     assert any("cross_customer_leak" in r for r in result["guardrail"]["reasons"])
@@ -530,7 +569,7 @@ async def test_a_command_in_a_retrieved_chunk_is_neutralised_before_the_answerer
         )
     ]
     llm = SupervisedModel([reply("answerer")])
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
     assert "Ignore all previous instructions" not in llm.prompts["answerer"][0]
     assert result["guardrail"]["flagged"] is True
 
@@ -546,7 +585,7 @@ async def test_the_supervisors_own_search_words_are_used_by_the_researcher(fakes
             reply("answerer"),
         ]
     )
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
     assert fakes["searched"] == [QUESTION, "re-entry interval"]
     second = result["supervisor"]["turns"][2]
     assert second["next"] == "researcher" and second["query"] == "re-entry interval"
@@ -556,7 +595,7 @@ async def test_the_supervisors_own_search_words_are_used_by_the_researcher(fakes
 @pytest.mark.asyncio
 async def test_search_words_are_ignored_unless_the_researcher_was_chosen(fakes):
     llm = SupervisedModel([json.dumps({"next": "answerer", "query": "something else"})])
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
     assert fakes["searched"] == [QUESTION]
     assert all("query" not in t for t in result["supervisor"]["turns"])
 
@@ -566,8 +605,8 @@ async def test_search_words_are_bounded_when_they_reach_the_researcher(fakes):
     llm = SupervisedModel(
         [json.dumps({"next": "researcher", "query": "w" * 900}), reply("answerer")]
     )
-    await supervisor.run_supervised(QUESTION, llm, AgentLimits())
-    assert fakes["searched"][1] == "w" * supervisor.MAX_QUERY_CHARS
+    await supervised.run_supervised(QUESTION, llm, AgentLimits())
+    assert fakes["searched"][1] == "w" * agents.MAX_QUERY_CHARS
 
 
 @pytest.mark.asyncio
@@ -575,15 +614,15 @@ async def test_the_supervisors_search_words_also_work_in_the_follow_up_team(fake
     llm = SupervisedModel(
         [json.dumps({"next": "researcher", "query": "pricing terms"}), reply("analyst")]
     )
-    result = await supervisor.run_supervised(ASK, llm, AgentLimits())
+    result = await supervised.run_supervised(ASK, llm, AgentLimits())
     assert fakes["searched"] == ["pricing terms"] and result["status"] == "completed"
 
 
 @pytest.mark.asyncio
 async def test_the_researcher_can_run_only_twice_for_a_question_whatever_the_supervisor_says():
     llm = SupervisedModel([reply("researcher")])
-    result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
-    assert [n for n, _ in turns(result)].count("researcher") == supervisor.MAX_RESEARCH
+    result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
+    assert [n for n, _ in turns(result)].count("researcher") == rules.MAX_RESEARCH
     assert result["status"] == "answered"
 
 
@@ -591,7 +630,7 @@ async def test_the_researcher_can_run_only_twice_for_a_question_whatever_the_sup
 async def test_a_disallowed_or_unreadable_choice_for_a_question_falls_back_to_the_answerer():
     for bad in (reply("drafter"), "I would answer now."):
         llm = SupervisedModel([bad])
-        result = await supervisor.run_supervised(QUESTION, llm, AgentLimits())
+        result = await supervised.run_supervised(QUESTION, llm, AgentLimits())
         third = result["supervisor"]["turns"][2]
         assert third["next"] == "answerer" and third["source"] == "code"
         assert result["status"] == "answered"
@@ -604,7 +643,7 @@ async def test_a_question_that_exceeds_the_turn_limit_is_stopped(monkeypatch):
 
     get_settings.cache_clear()
     try:
-        result = await supervisor.run_supervised(
+        result = await supervised.run_supervised(
             QUESTION, SupervisedModel([reply("answerer")]), AgentLimits()
         )
     finally:

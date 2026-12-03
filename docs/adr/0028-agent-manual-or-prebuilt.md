@@ -65,5 +65,5 @@ What the numbers say:
 
 ## Consequences
 
-- `app/frameworks/agent.py`, its tests and the contract suite on the framework side run in CI through `just test-frameworks`.
+- `app/frameworks/langchain_agent.py`, its tests and the contract suite on the framework side run in CI through `just test-frameworks`.
 - `LlmCall` gained an optional `tools` argument (used only by this side); the contract suite's model fake accepts it.

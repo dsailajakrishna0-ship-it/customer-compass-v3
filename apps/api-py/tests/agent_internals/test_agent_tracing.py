@@ -8,8 +8,8 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 from app import tracing
-from app.agent import workflow
-from app.agent.policies import AgentLimits
+from app.agent.runtime.policies import AgentLimits
+from app.agent.workflow.runs import account_review_run as workflow
 from app.config import reset_settings
 from tests.agent_internals.test_agent_workflow import (  # noqa: F401 - fixtures
     ANALYST_OK,

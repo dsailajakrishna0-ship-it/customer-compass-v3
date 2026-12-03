@@ -12,7 +12,7 @@ question and the knowledge bases:
   fusion, which uses positions only; with a reranker configured it then orders the merged candidates.
 
 The third strategy (the model picks through a tool) is a loop with the model, so it is a cycle in the
-graph in `app/routes/multi_chat.py`.
+graph in `app/agent/workflow/graphs/multi_chat_graph.py`.
 """
 
 import asyncio

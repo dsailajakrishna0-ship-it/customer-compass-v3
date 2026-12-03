@@ -239,7 +239,7 @@ Only what Stage 0 **replaced**; the CI checks, linters, scans and release flow a
 | --- | --- | --- | --- |
 | Database setup | Two SQL files run once on an empty disk | Versioned Alembic migrations, plain `postgres:17` image | Schema can now change without wiping data |
 | Containers | API ran as root, images tagged `latest` | Non-root users, pinned tags, scanned | Smaller blast radius, repeatable builds |
-| Quality evidence | A 🟦promptfoo suite of about 20 cases, mostly model-graded | 42 🟪retrieval, 10 tool, 10 🟪agent and 30 guard cases scored by code, with a saved baseline | Measurable, repeatable, independent of the chat model |
+| Quality evidence | A 🟦promptfoo suite of about 20 cases, mostly model-graded | 42 🟪retrieval, 10 tool, 10 🟪agent and 30 guard cases scored by code, with a saved baseline | Measurable, repeatable, independent of the 🟪chat model |
 
 ## Glossary
 

@@ -49,7 +49,7 @@ Until now the only record of a request was one log line and the audit tables. Th
 | 🟡 | `app/llm/gateway.py` | A `generation` span per model call: model, tokens, latency, fallback |
 | 🟡 | `app/rag/retrieve.py` | A `retriever` span: mode, results, similarity range |
 | 🟡 | `app/routes/chat.py` | A `tool` span per executed 🟪tool call |
-| 🟡 | `app/agent/trace.py`, `app/agent/workflow.py` | One span per 🟪agent step under `agent.run` and `agent.resume` |
+| 🟡 | `app/agent/runtime/trace.py`, `app/agent/workflow/runs/account_review_run.py` | One span per 🟪agent step under `agent.run` and `agent.resume` |
 | 🟡 | `app/config.py`, `app/main.py`, `.env.example` | `TRACING_*` and `LANGFUSE_*` settings; start and stop |
 | 🟡 | `docker-compose.yml` | The optional `observability` profile |
 | 🟢 | `tests/test_tracing.py`, `tests/agent_internals/test_agent_tracing.py` | 34 tests with an in-memory exporter, no 🟦Langfuse needed |
@@ -219,7 +219,7 @@ We build every piece by hand first so a guide can show what it does, and adopt a
 | --- | --- | --- |
 | Cutting a long roll of paper into sheets: every 600 millimetres, or at the nearest fold | **The chunker**: our fixed windows or 🟦LangChain's 🟪text splitter | `CHUNKER_IMPL`, `app/frameworks/chunker.py` |
 | Fetching boxes from a warehouse with your own forklift routes, or the warehouse's own system | **🟪Retrieval**: our 🟩Qdrant query or LangChain's Qdrant store | `RETRIEVAL_IMPL`, `app/frameworks/retriever.py` |
-| A clerk who follows a checklist (summary, history, documents), or a clerk who decides which files to pull | **The 🟪agent's evidence step**: our fixed graph or a 🟪prebuilt agent | `AGENT_IMPL`, `app/frameworks/agent.py` |
+| A clerk who follows a checklist (summary, history, documents), or a clerk who decides which files to pull | **The 🟪agent's evidence step**: our fixed graph or a 🟪prebuilt agent | `AGENT_IMPL`, `app/frameworks/langchain_agent.py` |
 
 The framework packages are an **optional install** (`evals/requirements-frameworks.txt`): the default install and every default behaviour never need them. The framework side must keep what makes the app safe: the 🟪human-in-the-loop confirm gate, the audit log and the citations. The whole API-contract suite (26 tests) passes on both sides.
 
