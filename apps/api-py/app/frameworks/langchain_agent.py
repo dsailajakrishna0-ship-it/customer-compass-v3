@@ -1,12 +1,12 @@
 """Stage 5.5, seam 3: the evidence-and-analysis part of the agent, written with LangChain's prebuilt agent.
 
-Our agent (app/agent/workflow.py) is a fixed LangGraph graph: code decides the order (company, CRM facts,
+Our agent (app/agent/graphs/account_review.py) is a fixed LangGraph graph: code decides the order (company, CRM facts,
 recent interactions, documents), then one Analyst call. Here a prebuilt tool-calling agent
 (`langchain.agents.create_agent`) decides which tools to call and when to stop, then answers with the same
 JSON recommendation. Everything that makes the agent safe stays ours and is shared with the manual graph:
 
 - the request guard, company identification and the "not found" stop (`classify`),
-- the evidence labels E1, E2, ... and the scan of stored text (`_add_item`),
+- the evidence labels E1, E2, ... and the scan of stored text (`add_item`),
 - the Reviewer agent and its two code rules, the revision limit, the Task Drafter, the output guard,
 - the confirm gate: part 2 of the graph (`human_approval`, `write`), the thread id, the Postgres pause,
 - every model call, which goes through our gateway (fallback chain, retries, usage) via `GatewayChatModel`,
@@ -25,21 +25,17 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from app.agent import agents
-from app.agent.workflow import (
-    MAX_DEALS,
-    MAX_DOCS,
-    MAX_INTERACTIONS,
-    AgentState,
-    RunContext,
-    _add_item,
-    _ctx,
-    after_review,
-    analyze,
-    classify,
-    draft,
-    prepare_revision,
-    review,
-)
+from app.agent.nodes.account_review.analyze import analyze
+from app.agent.nodes.account_review.classify import classify
+from app.agent.nodes.account_review.draft import draft
+from app.agent.nodes.account_review.gather_evidence import MAX_DEALS, MAX_INTERACTIONS
+from app.agent.nodes.account_review.prepare_revision import prepare_revision
+from app.agent.nodes.account_review.review import after_review, review
+from app.agent.nodes.account_review.search_documents import MAX_DOCS
+from app.agent.nodes.common import add_item, ctx_of
+from app.agent.nodes.markers import agent_node
+from app.agent.runtime.context import RunContext
+from app.agent.state import AgentState
 from app.crm.queries import get_recent_interactions as recent_interactions
 from app.frameworks import require
 from app.llm.types import GenerationResult
@@ -157,7 +153,7 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
         started, before = time.monotonic(), len(items)
         summary = await get_company_summary_tool(name)
         facts = summary.get("company", {})
-        _add_item(
+        add_item(
             items,
             findings,
             "CRM facts",
@@ -168,7 +164,7 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
             scan=False,
         )
         for deal in facts.get("openDeals", [])[:MAX_DEALS]:
-            _add_item(
+            add_item(
                 items,
                 findings,
                 "open deal",
@@ -187,7 +183,7 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
         ctx.budget.spend()
         started, before = time.monotonic(), len(items)
         for item in await recent_interactions(company_id, MAX_INTERACTIONS):
-            _add_item(
+            add_item(
                 items,
                 findings,
                 f"{item.interaction_type} {item.occurred_at[:10]}",
@@ -211,7 +207,7 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
         started, before = time.monotonic(), len(items)
         docs = await search_documents_tool(query, name)
         for doc in docs.get("results", [])[:MAX_DOCS]:
-            _add_item(
+            add_item(
                 items,
                 findings,
                 f"document: {doc['title']}",
@@ -227,10 +223,11 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
     return [get_company_summary, get_recent_interactions, search_documents]
 
 
+@agent_node("analyst")
 async def research(state: AgentState, config) -> AgentState:
     """Replaces `evidence`, `documents` and `analyze`: a prebuilt agent picks the tools, we keep the
     labels, the scans, the budget and the trace, and the answer is parsed with our safe parser."""
-    ctx = _ctx(config)
+    ctx = ctx_of(config)
     if state.get("feedback") and state.get("evidence"):
         # A revision does not gather the evidence again: the Reviewer's reasons go back to the Analyst
         # with the evidence already collected, exactly as in the manual graph (same step cost, same
@@ -279,14 +276,21 @@ async def research(state: AgentState, config) -> AgentState:
     }
 
 
+# graph node name (persisted: do not rename) -> the function that runs it
+NODES: dict[str, Any] = {
+    "classify": classify,
+    "research": research,
+    "review": review,
+    "prepare_revision": prepare_revision,
+    "draft": draft,
+}
+
+
 def build_graph_frameworks():
     """Part 1 of the agent with the prebuilt researcher: classify -> research -> review -> draft."""
     graph = StateGraph(AgentState)
-    graph.add_node("classify", classify)
-    graph.add_node("research", research)
-    graph.add_node("review", review)
-    graph.add_node("prepare_revision", prepare_revision)
-    graph.add_node("draft", draft)
+    for name, node in NODES.items():
+        graph.add_node(name, node)
     graph.add_edge(START, "classify")
     graph.add_conditional_edges(
         "classify", lambda state: "research" if state["company"] else END, ["research", END]
@@ -305,4 +309,10 @@ def build_graph_cached():
     return build_graph_frameworks()
 
 
-__all__ = ["build_graph_cached", "build_graph_frameworks", "gateway_chat_model", "research"]
+__all__ = [
+    "NODES",
+    "build_graph_cached",
+    "build_graph_frameworks",
+    "gateway_chat_model",
+    "research",
+]

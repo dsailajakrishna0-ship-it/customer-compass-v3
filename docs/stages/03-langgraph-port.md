@@ -109,7 +109,7 @@ Writing "what the API does when the model is unavailable" showed that it did **n
 
 | Shop idea | Project idea | In the code |
 | --- | --- | --- |
-| A job card that travels with the order | **State** | `AgentState` in `app/agent/workflow.py` |
+| A job card that travels with the order | **State** | `AgentState` in `app/agent/state.py` |
 | One counter per job | **Node** | `classify`, `evidence`, `documents`, `analyze`, `review`, `draft`, `human_approval` |
 | The arrows on the floor plan | **Edges** | `build_graph()`; the loop is `review` to `prepare_revision` to `analyze` |
 | The till and the stopwatch, which stay with the manager and never go on the job card | **`RunContext`** | the model call, the limits and the trace: not saved with the state |
@@ -128,9 +128,9 @@ Writing "what the API does when the model is unavailable" showed that it did **n
 
 | Shop idea | Project idea | In the code |
 | --- | --- | --- |
-| Putting an order in the "waiting for customer" drawer, written on paper, not remembered | **Checkpoint** | `app/agent/checkpoint.py`: LangGraph's Postgres saver and its own tables |
+| Putting an order in the "waiting for customer" drawer, written on paper, not remembered | **Checkpoint** | `app/agent/runtime/checkpoint.py`: LangGraph's Postgres saver and its own tables |
 | The order number on the drawer label | **🟪Thread id** | `thread_id(company, note)`: a hash both endpoints can recompute |
-| The customer says yes, you pull the order and finish it | **Resume** | `resume_run()` in `app/agent/workflow.py` |
+| The customer says yes, you pull the order and finish it | **Resume** | `resume_run()` in `app/agent/runs/account_review.py` |
 
 **Why a derived id.** The API contract has no run id (`/recommend` has exact keys; `/confirm` takes three fields), and the 26 contract tests must pass unchanged. So both endpoints compute the id from what the user sees: the company name and the proposed note. If no saved run matches (an edited note, a restart before 3.2b, a different company name such as "Acme" instead of "Acme Fabrication"), `/confirm` does what it always did: it writes directly. The worst case is today's behaviour. See [ADR 0018](../adr/0018-langgraph-graph-and-resume.md), including its 3.2b amendment: the pause lives in a second small graph, because the id is only known once the note is drafted.
 
@@ -200,7 +200,7 @@ Bright green is new in this sub-stage, amber is an existing module that changed,
 | --- | --- | --- |
 | **pytest markers** (already used) | Label tests so you can run a group: `pytest -m contract` | `apps/api-py/pyproject.toml` |
 | **httpx `ASGITransport`** (already used) | Calls the FastAPI app in-process over a real HTTP interface, without opening a port | `apps/api-py/tests/contract/conftest.py` |
-| **🟦LangGraph** | Writes the 🟪agent's steps as a graph of nodes with a saved state, so it can stop and continue | `apps/api-py/app/agent/workflow.py` |
+| **🟦LangGraph** | Writes the 🟪agent's steps as a graph of nodes with a saved state, so it can stop and continue | `apps/api-py/app/agent/graphs/account_review.py` (nodes in `app/agent/nodes/`) |
 | **🟦LangGraph Postgres 🟪checkpointer** (`langgraph-checkpoint-postgres`, `psycopg-pool`) | Saves a paused run in Postgres, in tables the library creates itself | `apps/api-py/app/agent/checkpoint.py` |
 
 ## Glossary

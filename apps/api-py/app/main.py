@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.agent.checkpoint import close_checkpointer
+from app.agent.runtime.checkpoint import close_checkpointer
 from app.config import get_settings
 from app.db import close_pool, get_pool
 from app.guardrails import pii

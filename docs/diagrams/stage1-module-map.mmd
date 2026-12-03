@@ -1,6 +1,6 @@
 flowchart TB
     R["routes/agent.py<br/>real call: ignores the role"] --> A
-    A["agent/agents.py<br/>AgentRole + LlmCall(role, prompt, messages)"] --> W["agent/workflow.py<br/>(unchanged)"]
+    A["agent/agents/<br/>AgentRole + LlmCall(role, prompt, messages)"] --> W["agent/runs + graphs + nodes<br/>(was workflow.py)"]
     F["tests/fakes.py<br/>FakeAgentModel: answers by role"] -.->|replaces the real call in tests| A
     N["tests/conftest.py<br/>refuses non-local network"]
     H["tests/test_test_hygiene.py<br/>no prompt sniffing"]

@@ -1,7 +1,7 @@
 # Code walkthrough: how LangGraph and LangChain are used in the Python app
 
 > **Level:** intermediate; read the [Stage 3 guide](stages/03-langgraph-port.md) first for the plain-language story.
-> **Reading time:** about 40 minutes. **Code read at:** commit `63c69bc` (`apps/api-py/app/`). Line numbers are from that commit and drift; search for the function name if a line is off.
+> **Reading time:** about 40 minutes. **Code layout:** the one introduced by [ADR 0048](adr/0048-agents-nodes-graphs-layout.md) (`apps/api-py/app/agent/` split into `agents/`, `nodes/`, `graphs/`, `runs/`, `runtime/`). Locations below are file and function names, not line numbers, because lines drift. Read [agents-and-nodes.md](agents-and-nodes.md) for the map.
 > **Decisions:** [ADR 0018](adr/0018-langgraph-graph-and-resume.md), [0026](adr/0026-chunker-manual-or-langchain.md), [0027](adr/0027-retrieval-manual-or-langchain.md), [0028](adr/0028-agent-manual-or-prebuilt.md), [0030](adr/0030-multi-source-strategies-as-a-graph.md), [0033](adr/0033-supervisor-with-specialist-agents.md), [0046](adr/0046-tools-generated-from-openapi.md), [0047](adr/0047-mcp-resources-prompts-and-adapters.md)
 
 
@@ -38,6 +38,8 @@ Two more features use the same two frameworks and are covered in the walkthrough
 
 <sub>Diagram source: [walkthrough-who-does-what.mmd](diagrams/walkthrough-who-does-what.mmd)</sub>
 
+**Is this an 🟪agent that decides, or a workflow?** Mostly a **workflow with model steps**: code fixes the order, and the Analyst, Reviewer and Task Drafter each make one model call and return text or a verdict. The parts that really decide are the **Reviewer's approve or revise** (it sends the Analyst back), the **supervisor** (it chooses the next specialist, but only from a list code allows) and the **tool-calling loops** (the chat graph's `agent` strategy, and the optional 🟪prebuilt agent), where the model chooses which tool to call and when to stop. See [agents-and-nodes.md](agents-and-nodes.md#do-our-agents-decide-or-only-call-a-model).
+
 **The one-sentence design.** 🟦LangGraph runs the *order of steps* and the *pause*; our own code decides *what is safe*; 🟦LangChain is an optional second implementation we measured against ours and did not adopt as the default.
 
 ---
@@ -50,21 +52,21 @@ Each row: the plain-words term (coloured), the exact API name where there is one
 
 | Term | API name | What it is | Where in our code |
 | --- | --- | --- | --- |
-| **🟪State graph** | `StateGraph` | The object you add steps and arrows to, then compile into something runnable. | `agent/workflow.py:386` (`build_graph`), `routes/multi_chat.py:407`, `agent/supervisor.py:414` |
-| **State** | `AgentState` (a `TypedDict`) | The shared record every step reads and updates. Plain data only. | `agent/workflow.py:63`, `MultiState` at `multi_chat.py:89`, `SupervisorState` at `supervisor.py:84` |
-| **Node** | `add_node` | One step: an async function that takes the state and returns only the keys it changed. | `classify` 146, `evidence` 180, `analyze` 256, `review` 276, `draft` 318 |
-| **Edge** | `add_edge` | A fixed arrow: after A, always B. | `workflow.py:398-402` |
-| **🟪Conditional edge** | `add_conditional_edges` | An arrow chosen by a small function that reads the state and returns the next node name. | `after_classify` 176, `after_review` 305, `after_approval` 375 |
-| **Start and end** | `START`, `END` | The graph's entry point and the stop marker. | `workflow.py:27`, edges at 398 and 407 |
-| **Compile** | `compile(checkpointer=...)` | Freezes the graph into a runnable object. Passing a 🟪checkpointer turns on saving. | `workflow.py:386-408` (none) and `411-423` (with one) |
-| **🟪Checkpointer** | `AsyncPostgresSaver` | Saves the state after every step so a run can stop and continue later, even after a restart. | `agent/checkpoint.py:21-37` |
-| **🟪Thread id** | `thread_id` | The key a saved run is stored under. Same id, same run. | `checkpoint.py:47-53`, `workflow.py:508-510` |
-| **Interrupt** | `interrupt()` | Stops the run at this node, saves it, and hands a payload to the caller. | `workflow.py:371` |
-| **Resume** | `Command(resume=...)` | Continues a saved run; the value becomes what `interrupt()` returns. | `workflow.py:544` |
-| **🟪Recursion limit** | `recursion_limit` | A hard cap on node steps per run, a backstop against loops. | `workflow.py:60` (30), `multi_chat.py:64` (40), `supervisor.py:59` |
-| **Async invoke** | `ainvoke` | Runs the graph to its end (or to an interrupt). | `workflow.py:484-505`, `multi_chat.py:456-477` |
-| **Run config** | `RunnableConfig` | A small dict passed to every node. We use it to carry our own per-run context (model, budget, trace). | `workflow.py:84-106` |
-| **🟪Tool node** | `ToolNode` | 🟦LangGraph's ready-made step that runs 🟪tool calls. **We do not use it**; our tool loop is hand-written nodes. | `multi_chat.py:308` (`run_tools`) |
+| **🟪State graph** | `StateGraph` | The object you add steps and arrows to, then compile into something runnable. | `graphs/account_review.py` (`build_graph`, `build_approval_graph`), `graphs/multi_chat.py`, `graphs/supervised.py` |
+| **State** | `AgentState` (a `TypedDict`) | The shared record every step reads and updates. Plain data only. | `state.py`: `AgentState`, `SupervisorState`, `MultiState` |
+| **Node** | `add_node` | One step: an async function that takes the state and returns only the keys it changed. In our code each node is one file in `nodes/<graph>/`, marked `@plain_node` or `@agent_node(...)`. | `nodes/account_review/`: `classify`, `gather_evidence`, `analyze`, `review`, `draft`, ... (see section 2.4) |
+| **Edge** | `add_edge` | A fixed arrow: after A, always B. | `graphs/account_review.py`, `build_graph` |
+| **🟪Conditional edge** | `add_conditional_edges` | An arrow chosen by a small function that reads the state and returns the next node name. | `after_classify` (`nodes/account_review/classify.py`), `after_review` (`review.py`), `after_approval` (`human_approval.py`) |
+| **Start and end** | `START`, `END` | The graph's entry point and the stop marker. | `graphs/account_review.py` (imports and the first and last edges) |
+| **Compile** | `compile(checkpointer=...)` | Freezes the graph into a runnable object. Passing a 🟪checkpointer turns on saving. | `graphs/account_review.py`: `build_graph` (none) and `build_approval_graph` (with one) |
+| **🟪Checkpointer** | `AsyncPostgresSaver` | Saves the state after every step so a run can stop and continue later, even after a restart. | `runtime/checkpoint.py` (`get_checkpointer`) |
+| **🟪Thread id** | `thread_id` | The key a saved run is stored under. Same id, same run. | `runtime/checkpoint.py` (`thread_id`), `runs/account_review.py` (`_thread_config`) |
+| **Interrupt** | `interrupt()` | Stops the run at this node, saves it, and hands a payload to the caller. | `nodes/account_review/human_approval.py` |
+| **Resume** | `Command(resume=...)` | Continues a saved run; the value becomes what `interrupt()` returns. | `runs/account_review.py` (`_resume_run`) |
+| **🟪Recursion limit** | `recursion_limit` | A hard cap on node steps per run, a backstop against loops. | `RECURSION_LIMIT` in `runs/account_review.py` (30), `routes/multi_chat.py` (40), `runs/supervised.py` (100) |
+| **Async invoke** | `ainvoke` | Runs the graph to its end (or to an interrupt). | `runs/account_review.py` (`_run_account_review`), `routes/multi_chat.py` (`run`) |
+| **Run config** | `RunnableConfig` | A small dict passed to every node. We use it to carry our own per-run context (model, budget, trace). | `runtime/context.py` (`RunContext`), read by `ctx_of` in `nodes/common.py` |
+| **🟪Tool node** | `ToolNode` | 🟦LangGraph's ready-made step that runs 🟪tool calls. **We do not use it**; our tool loop is hand-written nodes. | `nodes/multi_chat/run_tools.py` (`run_tools`) |
 
 ### 2.2 LangChain terms (the optional side, off by default)
 
@@ -73,11 +75,11 @@ Each row: the plain-words term (coloured), the exact API name where there is one
 | **Text splitter** | `RecursiveCharacterTextSplitter` | Cuts text into 🟪chunks, preferring paragraph and sentence breaks. | `frameworks/chunker.py:26-34` |
 | **🟪Embeddings interface** | `Embeddings` | The shape 🟦LangChain expects from an embedding model. We wrap our own embedding function in an adapter. | `frameworks/retriever.py:42-66` (`OurEmbeddings`) |
 | **🟪Vector store** | `QdrantVectorStore` | LangChain's wrapper over the 🟩Qdrant database for storing and searching vectors. | `frameworks/retriever.py:69-87`, search at 107-122 |
-| **🟪Chat model** | `BaseChatModel` | The shape LangChain expects from a model. Ours is an adapter that forwards to our own gateway. | `frameworks/agent.py:99-137` (`GatewayChatModel`) |
-| **Tool decorator** | `@tool` | Turns a function into a tool a model can call. | `frameworks/agent.py:153, 184, 207` |
-| **🟪Bind tools** | `bind_tools` | Tells a chat model which tools it may call. | `frameworks/agent.py:114-116` |
-| **Prebuilt 🟪agent** | `create_agent` | A ready-made loop: model picks a tool, tool runs, repeat until the model answers. | `frameworks/agent.py:244-248` |
-| **Messages** | `HumanMessage` and friends | The typed objects a LangChain agent reads and writes. | `frameworks/agent.py:262-265` |
+| **🟪Chat model** | `BaseChatModel` | The shape LangChain expects from a model. Ours is an adapter that forwards to our own gateway. | `frameworks/langchain_agent.py` (`GatewayChatModel`) |
+| **Tool decorator** | `@tool` | Turns a function into a tool a model can call. | `frameworks/langchain_agent.py` (`_tools`) |
+| **🟪Bind tools** | `bind_tools` | Tells a chat model which tools it may call. | `frameworks/langchain_agent.py` (`GatewayChatModel.bind_tools`) |
+| **Prebuilt 🟪agent** | `create_agent` | A ready-made loop: model picks a tool, tool runs, repeat until the model answers. | `frameworks/langchain_agent.py` (`research`) |
+| **Messages** | `HumanMessage` and friends | The typed objects a LangChain agent reads and writes. | `frameworks/langchain_agent.py` (`research`) |
 | **🟪MCP adapters** | `MultiServerMCPClient` | Connects to an 🟦MCP server and turns its tools, resources and 🟪prompt into LangChain objects. Client side only. | `comparisons/mcp-client/withLangGraph/mcp_tools_with_langgraph.py:28-48` |
 
 ### 2.3 AI terms you will meet in the code
@@ -90,16 +92,35 @@ Each row: the plain-words term (coloured), the exact API name where there is one
 | **🟪Hybrid search** | Meaning-based and keyword-based search combined. | `rag/retrieve.py:184, 201` |
 | **🟪RRF** | Reciprocal rank fusion: merges two ranked lists into one. | `rag/retrieve.py:163` (`rrf_fuse`) |
 | **🟪Reranker** | A second, more careful model that re-orders the top hits. | `rag/rerank.py:72` |
-| **🟪Tool calling** | The model asks for a function to be run, with arguments. | `routes/multi_chat.py:308`, `frameworks/agent.py:140-227` |
-| **🟪Agent** | A model-driven loop that chooses actions. Ours choose from a fixed menu inside code limits. | `agent/agents.py`, `multi_chat.py:276` |
-| **🟪Human approval** | A person confirms before anything is written. | `workflow.py:358`, `routes/agent.py:72` |
+| **🟪Tool calling** | The model asks for a function to be run, with arguments. | `agents/knowledge.py`, `nodes/multi_chat/run_tools.py`, `frameworks/langchain_agent.py` |
+| **🟪Agent** | A role with its own prompt and one model call; some also choose actions. Ours choose from a fixed menu inside code limits. | `agents/` (one file per agent); see section 2.4 |
+| **🟪Human approval** | A person confirms before anything is written. | `nodes/account_review/human_approval.py`, `routes/agent.py` |
 | **🟪Guardrails** | Checks on what goes into and out of a model. | `guardrails/prompt_guard.py:85, 188, 223` |
 | **🟪Prompt injection** | Text that tries to give the model new orders. | `guard_input`, `scan_and_neutralize`, `wrap_untrusted_context` |
-| **Citations** | Labels (E1, E2) that tie each claim to a piece of evidence. | `workflow.py:125-135`, `agents.py:123-126` |
-| **🟪Structured output** | The model returns data in a fixed shape, not free text. | `agent/agents.py` (analyst and reviewer) |
+| **Citations** | Labels (E1, E2) that tie each claim to a piece of evidence. | `nodes/common.py` (`add_item`), `agents/analyst.py` (`unknown_citations`) |
+| **🟪Structured output** | The model returns data in a fixed shape, not free text. | `agents/analyst.py` and `agents/reviewer.py` (the parsers) |
 | **🟪LLM gateway** | One internal function every model call passes through (fallback, retries, usage). | `llm/gateway.py:198` |
-| **🟪Query routing** | Choosing which source answers a question. | `multi_chat.py:213` (`ask_router`) |
+| **🟪Query routing** | Choosing which source answers a question. | `nodes/multi_chat/ask_router.py` (`ask_router`) |
 | **🟦MCP** | Model Context Protocol: a standard way to expose tools, resources and prompts. | `mcp/server.py`, `mcp/tools.py` |
+
+### 2.4 Nodes versus agents: how to tell
+
+A node is a step of a graph. An agent is a role: a prompt, one model call and a reply parser. They are different things, and the same function is never both: a node may *run* an agent, but it is still a node.
+
+| | **Node** | **🟪Agent** | **Graph** |
+| --- | --- | --- | --- |
+| What it is | One step: `async def f(state[, config])` returning the keys it changed | A role with its own 🟪system prompt and one model call | The nodes joined by edges, compiled |
+| Where | `app/agent/nodes/<graph>/<function>.py`, one per file | `app/agent/agents/<role>.py` | `app/agent/graphs/<graph>.py` |
+| How to recognise it | `@plain_node` or `@agent_node("analyst")` on the function; listed in the graph's `NODES` | Entry point `run_<role>`; prompt constant `<ROLE>_SYSTEM_PROMPT` | The `NODES` dict and the `add_edge` lines |
+| Example | `analyze` runs the Analyst; `classify` is plain code | `agents/analyst.py`, `agents/reviewer.py` | `graphs/account_review.py` |
+
+Nothing about a Python function makes it a node: it becomes one only when a graph file passes it to `graph.add_node("name", function)`. So the marker is on the function and a test (`tests/agent_internals/test_agent_conventions.py`) checks every node.
+
+**How to tell when 🟦LangChain is used next to 🟦LangGraph.** LangGraph is the graph: `StateGraph`, `add_node`, `add_edge`, `interrupt`. LangChain appears only in `app/frameworks/` (`langchain_agent.py`, `chunker.py`, `retriever.py`) and is off by default (`AGENT_IMPL=manual`). If a file imports `langchain_core.tools`, `langchain.agents` or `create_agent`, that piece is LangChain; everything under `agent/` imports only `langgraph` and `langchain_core.runnables.RunnableConfig`.
+
+The node **names** (the strings in `add_node`) are saved in Postgres with paused runs and appear in traces and API responses, so they are never renamed, even where the function name is clearer: the node `evidence` is run by `gather_evidence`, and the supervised team's node `analyst` by `propose_action`.
+
+**Which of the 🟪agents decide?** The Reviewer (approve or revise), the Supervisor (picks the next specialist inside an allowed list), the chat Knowledge agent (chooses which 🟪knowledge base to search, how often, and when to stop). The Analyst, Task Drafter and Answerer write text; the order they run in is decided by code.
 
 ---
 
@@ -107,50 +128,50 @@ Each row: the plain-words term (coloured), the exact API name where there is one
 
 ### 3.1 The account follow-up agent (LangGraph)
 
-**Entry.** `POST /agent/recommend` (`routes/agent.py:56-68`). First a plain-code check, `needs_agent` (`agent/policies.py:56-64`), sends simple questions to the ordinary chat. Only analysis requests run the graph. `make_llm` (`routes/agent.py:38-52`) builds the model callable. A missing key becomes a clear 503, not a stack trace.
+**Entry.** `POST /agent/recommend` (`routes/agent.py`). First a plain-code check, `needs_agent` (`runtime/policies.py`), sends simple questions to the ordinary chat. Only analysis requests run the graph. `make_llm` (`routes/agent.py`) builds the model callable. A missing key becomes a clear 503, not a stack trace.
 
-**Why two graphs.** `build_graph()` (`workflow.py:386-408`) has **no 🟪checkpointer**: Part 1 runs once and is thrown away. `build_approval_graph(checkpointer)` (`workflow.py:411-423`) has one: Part 2 holds only the gate and the write. Part 2 is saved under a 🟪thread id derived from the company and the note, because the API contract has no run id ([ADR 0018](adr/0018-langgraph-graph-and-resume.md), amendment).
+**Why two graphs.** `build_graph()` (`graphs/account_review.py`) has **no 🟪checkpointer**: Part 1 runs once and is thrown away. `build_approval_graph(checkpointer)` (same file) has one: Part 2 holds only the gate and the write. Part 2 is saved under a 🟪thread id derived from the company and the note, because the API contract has no run id ([ADR 0018](adr/0018-langgraph-graph-and-resume.md), amendment).
 
-The shape of Part 1, as written:
+The shape of Part 1, as written in `graphs/account_review.py` (the nodes are registered from the `NODES` dict just above it):
 
 ```python
-398    graph.add_edge(START, "classify")
-399    graph.add_conditional_edges("classify", after_classify, ["evidence", END])
-400    graph.add_edge("evidence", "documents")
-401    graph.add_edge("documents", "analyze")
-402    graph.add_edge("analyze", "review")
-403    graph.add_conditional_edges(
-404        "review", after_review, {"draft": "draft", "revise": "prepare_revision"}
-405    )
-406    graph.add_edge("prepare_revision", "analyze")
-407    graph.add_edge("draft", END)
+    graph.add_edge(START, "classify")
+    graph.add_conditional_edges("classify", after_classify, ["evidence", END])
+    graph.add_edge("evidence", "documents")
+    graph.add_edge("documents", "analyze")
+    graph.add_edge("analyze", "review")
+    graph.add_conditional_edges(
+        "review", after_review, {"draft": "draft", "revise": "prepare_revision"}
+    )
+    graph.add_edge("prepare_revision", "analyze")
+    graph.add_edge("draft", END)
 ```
 
 | Step | What it does | State out | Code |
 | --- | --- | --- | --- |
-| Start | `_run_account_review` builds a `RunContext` (model, limits, step budget, trace) and runs Part 1 with `ainvoke` under a time limit. The context travels in `config["configurable"]["ctx"]`, so it is never saved in state. | in: `message` | `workflow.py:484-505` |
-| `classify` | Runs the input guard on the request, then finds the company. No company: `status = company_not_found`, stop. | `question_finding`, `company`, `company_names`, `status` | `workflow.py:146`, `after_classify` 176 |
-| `evidence` | Reads CRM facts and interactions. Each item gets a label (E1, E2...) and its text is scanned for injected instructions. | `evidence`, `findings` | `workflow.py:180`, `_add_item` 125 |
-| `documents` | 🟪Retrieves document 🟪chunks for the request and adds them as more evidence. This is our retrieval, not 🟦LangChain. | `evidence` (more items) | `workflow.py:230` |
-| `analyze` | The Analyst 🟪agent proposes one action. It sees evidence only inside an "untrusted data" wrapper. It cannot call tools or choose the next step. | `recommendation` | `workflow.py:256`, `agents.py:133` |
-| `review` | The Reviewer agent returns approve or revise. Two **code** rules run too: an unknown citation, or no citation at all, forces revise. | `review` | `workflow.py:276`, `agents.py:123-146` |
-| `after_review` | Approved, or revisions used up (limit 1): go to `draft`. Otherwise `prepare_revision` copies the reasons into `feedback` and loops back to `analyze`. | `feedback`, `revisions` | `workflow.py:305, 314` |
-| `draft` | The Task Drafter writes the note. Output scans check the action, rationale and note (injection, other customers' names). | `task_note`, `output_findings`, `flagged`, `status = completed` | `workflow.py:318`, `agents.py:158` |
+| Start | `run_account_review` / `_run_account_review` (`runs/account_review.py`) builds a `RunContext` (model, limits, step budget, trace) and runs Part 1 with `ainvoke` under a time limit. The context travels in `config["configurable"]["ctx"]`, so it is never saved in state. | in: `message` | `runs/account_review.py` |
+| `classify` | Runs the input guard on the request, then finds the company. No company: `status = company_not_found`, stop. | `question_finding`, `company`, `company_names`, `status` | `nodes/account_review/classify.py` (`classify`, `after_classify`) |
+| `evidence` | Reads CRM facts and interactions. Each item gets a label (E1, E2...) and its text is scanned for injected instructions. The graph name is `evidence`; the function is `gather_evidence`. | `evidence`, `findings` | `nodes/account_review/gather_evidence.py`, `add_item` in `nodes/common.py` |
+| `documents` | 🟪Retrieves document 🟪chunks for the request and adds them as more evidence. This is our retrieval, not 🟦LangChain. The function is `search_documents`. | `evidence` (more items) | `nodes/account_review/search_documents.py` |
+| `analyze` | The Analyst 🟪agent proposes one action. It sees evidence only inside an "untrusted data" wrapper. It cannot call tools or choose the next step. | `recommendation` | `nodes/account_review/analyze.py` runs `agents/analyst.py` (`run_analyst`) |
+| `review` | The Reviewer agent returns approve or revise. Two **code** rules run too: an unknown citation, or no citation at all, forces revise. | `review` | `nodes/account_review/review.py` runs `agents/reviewer.py` (`run_reviewer`); `unknown_citations` is in `agents/analyst.py` |
+| `after_review` | Approved, or revisions used up (limit 1): go to `draft`. Otherwise `prepare_revision` copies the reasons into `feedback` and loops back to `analyze`. | `feedback`, `revisions` | `after_review` in `review.py`; `nodes/account_review/prepare_revision.py` |
+| `draft` | The Task Drafter writes the note. Output scans check the action, rationale and note (injection, other customers' names). | `task_note`, `output_findings`, `flagged`, `status = completed` | `nodes/account_review/draft.py` runs `agents/task_drafter.py` (`run_task_drafter`) |
 
-Each node also spends from a step budget (`RunBudget.spend`, `policies.py:37-51`), which raises when the run passes 8 steps or 180 seconds (`AgentLimits`, `policies.py:19-34`). `Trace.record` (`trace.py:39`) writes each step to the trace the user sees and to a span.
+Each node also spends from a step budget (`RunBudget.spend`, `runtime/policies.py`), which raises when the run passes 8 steps or 180 seconds (`AgentLimits`, same file). `Trace.record` (`runtime/trace.py`) writes each step to the trace the user sees and to a span.
 
-**The pause.** When Part 1 completes, `_pause_at_gate` (`workflow.py:513-519`) runs the approval graph with the finished state under the derived thread id. It builds the config with `_thread_config`, adds the run context, and calls `_approval_graph(saver).ainvoke(final, config=config)`.
+**The pause.** When Part 1 completes, `_pause_at_gate` (`runs/account_review.py`) runs the approval graph with the finished state under the derived thread id. It builds the config with `_thread_config`, adds the run context, and calls `_approval_graph(saver).ainvoke(final, config=config)`.
 
-The `human_approval` node calls `interrupt(...)` (`workflow.py:358-372`):
+The `human_approval` node (`nodes/account_review/human_approval.py`) calls `interrupt(...)`:
 
 ```python
-371    answer = interrupt({"proposedNote": note.neutralized_text})
-372    return {"approved": bool(answer.get("confirm"))}
+    answer = interrupt({"proposedNote": note.neutralized_text})
+    return {"approved": bool(answer.get("confirm"))}
 ```
 
-🟦LangGraph saves the state to Postgres through `AsyncPostgresSaver` (`checkpoint.py:21-37`: a pool of 1 to 3 connections, autocommit, `await saver.setup()` creates the tables) and returns control. Nothing has been written to the CRM. The HTTP response carries the evidence, recommendation, review, trace and proposed note.
+🟦LangGraph saves the state to Postgres through `AsyncPostgresSaver` (`runtime/checkpoint.py`: a pool of 1 to 3 connections, autocommit, `await saver.setup()` creates the tables) and returns control. Nothing has been written to the CRM. The HTTP response carries the evidence, recommendation, review, trace and proposed note.
 
-**The 🟪thread id.** `checkpoint.py:47-53` hashes the company name and the note:
+**The 🟪thread id.** `thread_id` in `runtime/checkpoint.py` hashes the company name and the note:
 
 ```python
 key = f"{company_name.strip().casefold()}|{note.strip()}"
@@ -159,24 +180,24 @@ return "followup-" + hashlib.sha256(key.encode()).hexdigest()[:32]
 
 The confirm request already carries both, so the API needs no new field. Edit the note and the id changes, so the saved run is not found (see the fallback below).
 
-**The resume.** `POST /agent/confirm` (`routes/agent.py:72-89`) scans the note again, then calls `resume_run` (`workflow.py:522`, body at 533-545):
+**The resume.** `POST /agent/confirm` (`routes/agent.py`) scans the note again, then calls `resume_run` (`runs/account_review.py`, body in `_resume_run`):
 
 ```python
-541    snapshot = await graph.aget_state(config)
-542    if snapshot.next != ("human_approval",):
-543        return None
-544    final = await graph.ainvoke(Command(resume={"confirm": confirm}), config=config)
+    snapshot = await graph.aget_state(config)
+    if snapshot.next != ("human_approval",):
+        return None
+    final = await graph.ainvoke(Command(resume={"confirm": confirm}), config=config)
 ```
 
-`interrupt()` now returns `{"confirm": ...}`. `after_approval` (`workflow.py:375`) goes to `write` on true and to `END` on false. `write` (`workflow.py:379`) is the **only** node that changes anything. If no saved run is found (restart without the database, edited note) the route falls back to writing directly on confirm or declining.
+`interrupt()` now returns `{"confirm": ...}`. `after_approval` (`nodes/account_review/human_approval.py`) goes to `write` on true and to `END` on false. `write` (`nodes/account_review/write.py`) is the **only** node that changes anything. If no saved run is found (restart without the database, edited note) the route falls back to writing directly on confirm or declining.
 
-**Where 🟪guardrails and the gate sit.** Guards are plain code called *inside* nodes: the input guard in `classify`, text scans in `evidence`, output scans in `draft`, and a second scan in the confirm route. They are not graph features. The confirm gate is a graph node, but the write also goes through a tool that takes `confirm=True` (`workflow.py:379-383`). Two layers, on purpose.
+**Where 🟪guardrails and the gate sit.** Guards are plain code called *inside* nodes: the input guard in `classify`, text scans in `evidence`, output scans in `draft`, and a second scan in the confirm route. They are not graph features. The confirm gate is a graph node, but the write also goes through a tool that takes `confirm=True` (`nodes/account_review/write.py`). Two layers, on purpose.
 
 **Why this way.** LangGraph gives us the step order, the loop with a limit, the saved pause and the resume. It does *not* give us safety, and we did not hand safety to it. See [ADR 0018](adr/0018-langgraph-graph-and-resume.md).
 
 ### 3.2 The multi-source chat graph (LangGraph)
 
-File: `routes/multi_chat.py`. One graph with three strategies ([ADR 0030](adr/0030-multi-source-strategies-as-a-graph.md)), compiled once with no checkpointer (it has no pause). Edges from `build_graph` (407-436), condensed:
+Files: `graphs/multi_chat.py` (the shape), `nodes/multi_chat/` (one file per node), `routes/multi_chat.py` (the request model, `run` and the endpoint). One graph with three strategies ([ADR 0030](adr/0030-multi-source-strategies-as-a-graph.md)), compiled once with no checkpointer (it has no pause). Edges from `build_graph`, condensed:
 
 ```python
 graph.add_edge(START, "guard")
@@ -188,15 +209,15 @@ graph.add_conditional_edges("run_tools", after_tools, ["agent_turn", "force_fina
 
 | Strategy | Path | Notes |
 | --- | --- | --- |
-| `route` | `guard` → `router` → `search` or straight to `respond` → `END` | `ask_router` (213) asks a model which source; `after_router` (225) branches. |
+| `route` | `guard` → `router` → `search` or straight to `respond` → `END` | `ask_router` asks a model which source; `after_router` branches. |
 | `all` | `guard` → `plan_all` → `search` → `respond` → `END` | Always searches both; no routing call. |
-| `agent` | `guard` → `agent_turn` ⇄ `run_tools` → `finish` | A cycle. `after_tools` (369) sends it to `force_final` (374) when the step limit is hit, so the user still gets an answer. |
+| `agent` | `guard` → `agent_turn` ⇄ `run_tools` → `finish` | A cycle. `after_tools` sends it to `force_final` when the step limit is hit, so the user still gets an answer. |
 
-State is `MultiState` (89-112). `run` (456-477) calls `ainvoke` with the limit from line 64 (`RECURSION_LIMIT = 40`). The agent loop is hand-written: `agent_turn` (276) asks the model, `run_tools` (308) runs the requested tools, and there is **no `ToolNode`**. We kept the loop visible so the step limit and tracing stay in our code.
+State is `MultiState` (`state.py`). `run` (`routes/multi_chat.py`) calls `ainvoke` with `RECURSION_LIMIT = 40`. The agent loop is hand-written: `agent_turn` asks the model (through `agents/knowledge.py`), `run_tools` runs the requested tools, and there is **no `ToolNode`**. We kept the loop visible so the step limit and tracing stay in our code.
 
 ### 3.3 The supervisor and specialists (LangGraph)
 
-File: `agent/supervisor.py` ([ADR 0033](adr/0033-supervisor-with-specialist-agents.md)). A supervisor node picks the next specialist; every specialist hands control back to it. From `build_graph` (414-435), condensed:
+Files: `graphs/supervised.py`, `nodes/supervised/` and `runs/supervised.py` ([ADR 0033](adr/0033-supervisor-with-specialist-agents.md)). A supervisor node picks the next specialist; every specialist hands control back to it. From `build_graph`, condensed:
 
 ```python
 graph.add_edge(START, "supervisor")
@@ -207,7 +228,7 @@ for name in SPECIALISTS:
     graph.add_edge(name, "supervisor")  # every specialist hands control back
 ```
 
-The important part is `allowed()` (129-151): the model may *choose*, but only among the specialists whose preconditions code says are met. The analyst needs evidence, the reviewer needs a recommendation, the drafter needs a reviewed recommendation that was approved or is out of revisions, and `FINISH` needs the note. The `supervisor` node (232-272) works within that list. `MAX_RESEARCH` (53) caps extra research. `_run` (506-532) reuses `workflow._pause_at_gate` (523), so task mode stops at the **same** approval gate and resumes through the same route. Answer mode ends in an `answerer`, with no gate because nothing is written.
+The important part is `allowed()` in `nodes/supervised/rules.py`: the model may *choose*, but only among the specialists whose preconditions code says are met. The analyst needs evidence, the reviewer needs a recommendation, the drafter needs a reviewed recommendation that was approved or is out of revisions, and `FINISH` needs the note. The `supervisor` graph node (the function `choose_next`) works within that list; the model is asked through `agents/supervisor.py`. `MAX_RESEARCH` (`rules.py`) caps extra research. `_run` in `runs/supervised.py` reuses `account_review._pause_at_gate`, so task mode stops at the **same** approval gate and resumes through the same route. Answer mode ends in an `answerer`, with no gate because nothing is written. The supervised team's graph names (`analyst`, `reviewer`, `drafter`, `answerer`, `researcher`, `crm_facts`) are run by the functions `propose_action`, `check_proposal`, `draft_note`, `answer_question`, `research` and `load_crm_facts`.
 
 ### 3.4 The LangChain side: three seams (optional)
 
@@ -217,7 +238,7 @@ LangChain is not in `pyproject.toml` or `uv.lock`. It installs from `evals/requi
 | --- | --- | --- | --- |
 | `CHUNKER_IMPL` | `rag/chunking.py:31` | `frameworks/chunker.py`: `RecursiveCharacterTextSplitter(... add_start_index=True ...)` then `create_documents` (26-34) | our chunker |
 | `RETRIEVAL_IMPL` | `rag/retrieve.py:282-287` | `frameworks/retriever.py`: `OurEmbeddings` adapter, `QdrantVectorStore`, `similarity_search_with_score` with `score_threshold` (107-122). Dense only: no keyword half, no fusion, no 🟪reranker. | `retrieve_relevant_chunks` |
-| `AGENT_IMPL` | `agent/workflow.py:432` | `frameworks/agent.py`: `GatewayChatModel` over our gateway, three `@tool` functions, `create_agent` (244-248), `ainvoke` with `AGENT_RECURSION_LIMIT = 24` (262-265) | the **analyst** step, through `build_graph_frameworks` (282-300) |
+| `AGENT_IMPL` | `runs/account_review.py` (`_part_one_graph`) | `frameworks/langchain_agent.py`: `GatewayChatModel` over our gateway, three `@tool` functions, `create_agent`, `ainvoke` with `AGENT_RECURSION_LIMIT = 24` | the **analyst** step, through `build_graph_frameworks` |
 
 The `create_agent` call, as written:
 
@@ -232,7 +253,7 @@ The `create_agent` call, as written:
 Notes on the design:
 
 - **The gateway stays in the middle.** `GatewayChatModel` forwards model calls to our gateway (`llm/gateway.py:198`), so fallback, retries and usage counting still apply.
-- **Safety still wraps it.** The agent sees the request only as the input guard left it, with injection phrases redacted (the code comment near `agent.py:253` says so), and the same reviewer and output scans run afterwards. `rag/ingest.py:99-104` adds framework metadata when this seam is on.
+- **Safety still wraps it.** The agent sees the request only as the input guard left it, with injection phrases redacted (the code comment in `frameworks/langchain_agent.py` says so), and the same reviewer and output scans run afterwards. `rag/ingest.py` adds framework metadata when this seam is on.
 - **What the measurements said.** Chunker: 33 chunks for ours and 34 for LangChain over 19 documents; ours cut a word on 6 of 33 chunks; LangChain's recall was better by 1 of 36 questions; we kept ours for parity with the Java edition ([ADR 0026](adr/0026-chunker-manual-or-langchain.md)). Retrieval: ours wins, and the LangChain version needed about 2.7 times the code ([ADR 0027](adr/0027-retrieval-manual-or-langchain.md)). Agent: valid citations on 14 of 14 for ours against 8 of 13 for the 🟪prebuilt agent ([ADR 0028](adr/0028-agent-manual-or-prebuilt.md)). Each decision kept `manual` as the default. These numbers are copied from the ADRs; this document did not re-run them.
 
 ### 3.5 The MCP adapters lab (E6)
@@ -246,7 +267,7 @@ These stay ordinary code, on purpose:
 - **The 🟪LLM gateway** (`llm/gateway.py`): fallback, retries and usage.
 - **🟪Retrieval, 🟪hybrid search, the 🟪reranker and ingestion** (`rag/retrieve.py`, `rerank.py`, `ingest.py`, `parse.py`, `embeddings.py`), unless a seam above is turned on.
 - **🟪Guardrails** (`guardrails/`): detection, neutralising and output scans.
-- **The step and time budget** and the **trace** (`agent/policies.py`, `trace.py`).
+- **The step and time budget** and the **trace** (`runtime/policies.py`, `runtime/trace.py`).
 - **Conversation memory** (`app/memory/turn.py`): not a LangGraph feature here.
 - **Evals** (`evals/`) and the **🟦MCP server** (`mcp/`).
 - **The tool loop** in the multi-source chat: hand-written nodes, not `ToolNode`.
@@ -272,7 +293,7 @@ Format: topic, what the framework gives, what we used.
 
 ## 5. Not verified in this document
 
-- **Nothing was run to write this.** Line numbers and excerpts were read from commit `63c69bc`; the app, the tests and the 🟦LangChain paths were not started.
+- **Nothing was run to write the original text.** Excerpts were read from the code; the app and the 🟦LangChain paths were not started. After the layout change in [ADR 0048](adr/0048-agents-nodes-graphs-layout.md) the paths in this document were updated by hand and checked by search; the automated test suite passed on the new layout, and a before/after dump of every graph's nodes and edges was identical.
 - **Behaviour claims** (what each node does) come from reading the code and docstrings, not from a traced run. The multi-chat and supervisor excerpts in 3.2 and 3.3 are condensed from the line ranges given.
 - **Numbers** in 3.4 are copied from the ADRs and not re-measured here.
 - **Not read in full:** `rag/`, `guardrails/` and `mcp/` internals. They are cited only by function name and line, to show they are plain code.

@@ -25,10 +25,10 @@ flowchart TD
 
 | Piece | File | Job |
 | --- | --- | --- |
-| The graph, the rules, the specialists | `app/agent/supervisor.py` | supervisor node, `allowed()`, the five specialists |
+| The graph, the rules, the specialists | `app/agent/graphs/supervised.py`, `app/agent/nodes/supervised/` | the `choose_next` node, `allowed()` in `rules.py`, one file per specialist |
 | The route | `app/routes/supervise.py` | `POST /agent/supervise`, same request and errors as `/agent/recommend` |
 | The setting | `app/config.py` | `SUPERVISOR_MAX_TURNS` (default 10) |
-| Reused | `app/agent/workflow.py` nodes, `agents.py`, the approval graph | the specialists' work, the guard, the pause |
+| Reused | `app/agent/nodes/account_review/` nodes, `app/agent/agents/`, the approval graph | the specialists' work, the guard, the pause |
 
 ### What the supervisor may do
 

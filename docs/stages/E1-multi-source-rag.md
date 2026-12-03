@@ -102,7 +102,7 @@ flowchart TD
 
 | Piece | File | Job |
 | --- | --- | --- |
-| The graph and the route | `app/routes/multi_chat.py` | the nodes, the edges, the tool loop, the guard, the response |
+| The graph and the route | `app/agent/graphs/multi_chat.py`, `app/agent/nodes/multi_chat/`, `app/routes/multi_chat.py` | the edges, one file per node, the tool loop, the guard; the route builds the response |
 | Router and merge | `app/rag/multi_source.py` | read the router's JSON safely, search several corpora concurrently, fuse by rank, rerank |
 
 ### Concept 5 — A graph that decides, not only a graph that runs

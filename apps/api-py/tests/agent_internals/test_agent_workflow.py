@@ -2,9 +2,9 @@ import asyncio
 
 import pytest
 
-from app.agent import workflow
 from app.agent.agents import Recommendation, Review
-from app.agent.policies import AgentLimits
+from app.agent.runs import account_review as workflow
+from app.agent.runtime.policies import AgentLimits
 from app.crm.queries import CompanyRef, InteractionFact
 from tests.fakes import FakeAgentModel
 
@@ -69,11 +69,17 @@ def fake_dependencies(monkeypatch):
     async def record_events(endpoint, events):
         state["audit"].append((endpoint, [e.pattern for e in events]))
 
-    monkeypatch.setattr(workflow, "list_companies", list_companies)
-    monkeypatch.setattr(workflow, "get_company_summary_tool", summary)
-    monkeypatch.setattr(workflow, "get_recent_interactions", interactions)
-    monkeypatch.setattr(workflow, "search_documents_tool", docs)
-    monkeypatch.setattr(workflow, "record_events", record_events)
+    monkeypatch.setattr("app.agent.nodes.account_review.classify.list_companies", list_companies)
+    monkeypatch.setattr(
+        "app.agent.nodes.account_review.gather_evidence.get_company_summary_tool", summary
+    )
+    monkeypatch.setattr(
+        "app.agent.nodes.account_review.gather_evidence.get_recent_interactions", interactions
+    )
+    monkeypatch.setattr(
+        "app.agent.nodes.account_review.search_documents.search_documents_tool", docs
+    )
+    monkeypatch.setattr("app.agent.nodes.account_review.draft.record_events", record_events)
     return state
 
 
@@ -197,7 +203,7 @@ async def test_the_state_is_plain_data_so_a_checkpointer_can_save_it():
     """3.2b saves the state in Postgres. Anything that is not JSON would break that, so check it now."""
     import json
 
-    from app.agent.policies import RunBudget
+    from app.agent.runtime.policies import RunBudget
 
     limits = AgentLimits()
     ctx = workflow.RunContext(FakeAgentModel(ANALYST_OK, [APPROVE]), limits, RunBudget(limits))
@@ -223,7 +229,7 @@ def writes(monkeypatch):
         calls.append((company_name, note, confirm))
         return {"status": "confirmed", "task": {"id": len(calls), "note": note}}
 
-    monkeypatch.setattr(workflow, "create_followup_task_tool", create)
+    monkeypatch.setattr("app.agent.nodes.account_review.write.create_followup_task_tool", create)
     return calls
 
 
@@ -281,7 +287,7 @@ async def test_an_edited_note_or_another_company_finds_no_paused_run(writes):
 @pytest.mark.asyncio
 async def test_a_paused_run_survives_an_api_restart(writes):
     """The 3.2b exit test: pause, throw away everything in the process, then resume from Postgres."""
-    from app.agent.checkpoint import close_checkpointer, get_checkpointer
+    from app.agent.runtime.checkpoint import close_checkpointer, get_checkpointer
 
     workflow._approval_graph.cache_clear()
     result, note = await _run(await get_checkpointer())  # the real Postgres checkpointer

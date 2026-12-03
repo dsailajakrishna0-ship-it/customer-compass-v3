@@ -1,7 +1,7 @@
 import pytest
 
-from app.agent.policies import AgentLimits, BudgetExceeded, RunBudget, needs_agent
-from app.agent.trace import SUMMARY_MAX_CHARS, Trace
+from app.agent.runtime.policies import AgentLimits, BudgetExceeded, RunBudget, needs_agent
+from app.agent.runtime.trace import SUMMARY_MAX_CHARS, Trace
 
 
 def test_budget_stops_after_max_steps():

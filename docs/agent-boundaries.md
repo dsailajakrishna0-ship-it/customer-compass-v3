@@ -18,4 +18,4 @@ more tokens and more risk.
 - Bound steps, time and retries; surface evidence and a trace.
 - Guard untrusted text (user input, documents, interactions) with the Stage 8 guards.
 - Do not re-implement retrieval, authorization or task creation inside an agent; reuse Stage 5 and Stage 9 code.
-- Do not use agents when a simpler row answers the question. `needs_agent` in `agent/policies.py` routes simple questions to `direct`.
+- Do not use agents when a simpler row answers the question. `needs_agent` in `agent/runtime/policies.py` routes simple questions to `direct`.

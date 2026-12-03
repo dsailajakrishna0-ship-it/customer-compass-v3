@@ -8,7 +8,7 @@ instead and ends with an answer (no task, no gate).
 
 from fastapi import APIRouter, HTTPException
 
-from app.agent.supervisor import run_supervised
+from app.agent.runs.supervised import run_supervised
 from app.llm.gateway import LlmUnavailableError
 from app.rag.embeddings import EmbeddingsUnavailableError
 from app.routes.agent import RecommendRequest, make_llm

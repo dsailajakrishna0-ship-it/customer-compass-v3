@@ -14,7 +14,7 @@ import socket
 import pytest
 import pytest_asyncio
 
-from app.agent.checkpoint import close_checkpointer
+from app.agent.runtime.checkpoint import close_checkpointer
 from app.config import reset_settings
 from app.db import close_pool
 from app.rag.qdrant_store import close_client

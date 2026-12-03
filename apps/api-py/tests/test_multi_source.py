@@ -11,6 +11,9 @@ import pytest
 import pytest_asyncio
 from qdrant_client.models import PointStruct
 
+from app.agent.agents import knowledge as knowledge_agent
+from app.agent.nodes.multi_chat import respond as respond_node
+from app.agent.nodes.multi_chat import search as search_node
 from app.guardrails.prompt_guard import REDACTION_TAG
 from app.llm.types import GenerationResult, ToolCall
 from app.rag import multi_source, qdrant_store
@@ -80,7 +83,8 @@ class ScriptedModel:
 def scripted(monkeypatch):
     model = ScriptedModel()
     monkeypatch.setattr(multi_source, "generate", model.generate)
-    monkeypatch.setattr(multi_chat, "generate", model.generate)
+    monkeypatch.setattr(knowledge_agent, "generate", model.generate)
+    monkeypatch.setattr(respond_node, "generate", model.generate)
     return model
 
 
@@ -436,7 +440,7 @@ async def test_a_search_failure_is_a_clear_503(both, client, scripted, monkeypat
     async def down(*_args, **_kwargs):
         raise RuntimeError("The vector store is down")
 
-    monkeypatch.setattr(multi_chat, "search_all", down)
+    monkeypatch.setattr(search_node, "search_all", down)
 
     reply = await ask(client, "all", SPRAY)
 
