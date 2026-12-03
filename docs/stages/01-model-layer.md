@@ -257,7 +257,7 @@ Removal rots unless something holds it. `tests/test_no_local_models.py` fails if
 
 ### A subtle consequence: the old baseline no longer applies
 
-The saved baseline's *tool* and *🟪agent* scores were measured with the local model. A different model answers now, so comparing them would show a "regression" that is really a different model. Retrieval and the attack guard do not use the chat model, so they stay comparable. The 🟪eval runner now records the chat model, compares it with the baseline's, and **skips the two model-dependent suites with a clear note** instead of reporting a false failure:
+The saved baseline's *tool* and *🟪agent* scores were measured with the local model. A different model answers now, so comparing them would show a "regression" that is really a different model. Retrieval and the attack guard do not use the 🟪chat model, so they stay comparable. The 🟪eval runner now records the chat model, compares it with the baseline's, and **skips the two model-dependent suites with a clear note** instead of reporting a false failure:
 
 ```text
 NOTE: skipped tools, agent: the baseline was taken with ollama/qwen2.5:3b, the chat model is now openrouter/liquid/lfm-2.5-2.6b:free
@@ -402,7 +402,7 @@ The full list and the stage each tool joins are in [tech-stack.md](../tech-stack
 | Ways to answer | A local model or hosted models, chosen with a dropdown | Hosted free models only | One path to test and explain (concept 5) |
 | The API | A `provider` field in requests, responses and `usage` | No provider anywhere | The choice no longer exists |
 | Containers to run | Postgres, 🟩Qdrant, the model service, the API | Postgres, Qdrant, the API | No model download |
-| Comparing 🟪evals to the baseline | Always possible | Tool and 🟪agent suites are skipped when the chat model changed | A different model is not a regression |
+| Comparing 🟪evals to the baseline | Always possible | Tool and 🟪agent suites are skipped when the 🟪chat model changed | A different model is not a regression |
 
 ## Glossary
 

@@ -107,7 +107,7 @@ flowchart TD
 
 ### Concept 5 — A graph that decides, not only a graph that runs
 
-The account 🟪agent of Stage 3 is a sequence with one loop. This graph's job is **branching**: a conditional edge picks the strategy, another the router's verdict, and the agent's tool loop is a visible cycle with a limit (`agent_turn` → `run_tools` → `agent_turn`, or `force_final`). The shape is declared in `build_graph()`, so it can be read, drawn and tested (a test asserts the cycle exists) instead of being buried in a `while`.
+The account 🟪agent of Stage 3 is a sequence with one loop. This graph's job is **branching**: a 🟪conditional edge picks the strategy, another the router's verdict, and the agent's tool loop is a visible cycle with a limit (`agent_turn` → `run_tools` → `agent_turn`, or `force_final`). The shape is declared in `build_graph()`, so it can be read, drawn and tested (a test asserts the cycle exists) instead of being buried in a `while`.
 
 ### Concept 6 — A 🟪query routing router is a classifier, so plan for it being wrong
 
@@ -119,7 +119,7 @@ Reading the descriptions is a classification, and small models are weak classifi
 
 ### Concept 8 — Hand-written tool nodes, on purpose
 
-🟦LangGraph has a prebuilt tool node and 🟦LangChain a 🟪prebuilt agent. Stage 5.5 measured the prebuilt agent with a small model: it answered before calling any tool on 12 of 13 runs. This loop must also number sources across calls, guard every result and treat the model's arguments as untrusted, so the nodes are ours and LangGraph declares the shape. [ADR 0030](../adr/0030-multi-source-strategies-as-a-graph.md) has the reasoning.
+🟦LangGraph has a prebuilt 🟪tool node and 🟦LangChain a 🟪prebuilt agent. Stage 5.5 measured the prebuilt agent with a small model: it answered before calling any tool on 12 of 13 runs. This loop must also number sources across calls, guard every result and treat the model's arguments as untrusted, so the nodes are ours and LangGraph declares the shape. [ADR 0030](../adr/0030-multi-source-strategies-as-a-graph.md) has the reasoning.
 
 ### How to try E1.2
 

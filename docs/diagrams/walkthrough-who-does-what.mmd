@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph LG["LangGraph (a core dependency)"]
+        direction LR
+        L1["StateGraph: nodes, edges,<br/>conditional edges, compile"]
+        L2["Postgres checkpointer<br/>+ thread id"]
+        L3["interrupt() and<br/>Command(resume)"]
+        L4["recursion_limit<br/>(a backstop)"]
+    end
+    subgraph LC["LangChain (optional, off by default)"]
+        direction LR
+        C1["RecursiveCharacterTextSplitter<br/>CHUNKER_IMPL"]
+        C2["Embeddings + QdrantVectorStore<br/>RETRIEVAL_IMPL"]
+        C3["BaseChatModel + @tool +<br/>create_agent  AGENT_IMPL"]
+        C4["langchain-mcp-adapters<br/>(client lab, own environment)"]
+    end
+    subgraph OURS["Our plain code (the default, and always in charge of safety)"]
+        direction LR
+        O1["LLM gateway: fallback,<br/>retries, usage"]
+        O2["Guardrails and the<br/>confirm gate"]
+        O3["Ingestion, hybrid search,<br/>reranker, citations"]
+        O4["Step and time budget,<br/>trace, audit log"]
+        O5["Evals and the<br/>MCP server"]
+    end
+    LG --> OURS
+    LC --> OURS
+    classDef lg fill:#c8e6c9,stroke:#2e7d32,color:#0d3b12
+    classDef lc fill:#fff59d,stroke:#f9a825,color:#4e3b00
+    classDef ours fill:#e3f2fd,stroke:#1565c0,color:#0d2b52
+    class L1,L2,L3,L4 lg
+    class C1,C2,C3,C4 lc
+    class O1,O2,O3,O4,O5 ours

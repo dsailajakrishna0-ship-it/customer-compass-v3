@@ -1,0 +1,23 @@
+flowchart LR
+    U(["Account manager:<br/>'Recommend a next step for Acme'"]) --> R["POST /agent/recommend<br/>routes/agent.py"]
+    subgraph G1["LangGraph graph, part 1: runs once, no saving"]
+        direction LR
+        A["classify<br/>guard the request,<br/>find the company"] --> B["evidence + documents<br/>CRM facts, interactions,<br/>document search"]
+        B --> C["analyze<br/>Analyst agent<br/>proposes an action"]
+        C --> D["review<br/>Reviewer agent<br/>+ two code rules"]
+        D -->|"revise (once)"| C
+        D --> E["draft<br/>Task Drafter writes the note,<br/>output guard scans it"]
+    end
+    R --> A
+    E --> H
+    subgraph G2["LangGraph graph, part 2: paused and saved in Postgres"]
+        direction LR
+        H["human_approval<br/>interrupt(): nothing written yet"] -->|"confirm = true"| W["write<br/>creates the task"]
+        H -->|"confirm = false"| X(["declined: no task"])
+    end
+    H -.->|"the user sees: evidence, recommendation,<br/>review, trace, proposed note"| U
+    U -->|"POST /agent/confirm<br/>Command(resume)"| H
+    classDef ours fill:#e3f2fd,stroke:#1565c0,color:#0d2b52
+    classDef gate fill:#fff59d,stroke:#f9a825,stroke-width:2px,color:#4e3b00
+    class A,B,C,D,E,W ours
+    class H gate

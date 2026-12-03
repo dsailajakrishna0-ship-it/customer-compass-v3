@@ -21,9 +21,12 @@ An idea or method used when building with language models.
 | --- | --- | --- | --- |
 | 🟪 **Agent** | A program where a model chooses which steps or tools to use to reach a goal, in a loop with hard limits. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/10-agentic-assistant.md) |
 | 🟪 **Agentic retrieval** | A search that checks its own results and acts on what it finds: it asks whether the passages help, tries a better query if not, and checks the answer against the sources. | sub-stage 5.4 |  |
+| 🟪 **Bind tools** | Telling a chat model which tools it may call. | sub-stage 5.5 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **BM25** | A classic keyword-scoring method for search, the keyword half of hybrid search. | sub-stage 4.1 |  |
+| 🟪 **Chat model** | The shape LangChain expects from a model; an adapter lets our own gateway fill that shape. | sub-stage 5.5 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Checkpointer** | Saves an agent's state so a paused run can resume later, even after a restart. | sub-stage 3.2 |  |
 | 🟪 **Chunking** | Cutting documents into small pieces so each piece can be embedded and retrieved on its own. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
+| 🟪 **Conditional edge** | A graph arrow whose target is chosen by a small function that reads the state, such as 'approved: go to draft, otherwise go back to analyze'. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Corrective RAG** | A RAG variant that grades the retrieved passages and, when they are weak, rewrites the query and searches again instead of answering from poor evidence. | sub-stage 5.4 |  |
 | 🟪 **Cosine similarity** | A score for how closely two embeddings point in the same direction; higher means more similar in meaning. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Embedding** | A list of numbers that captures the meaning of a text, so texts with similar meaning get similar numbers. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
@@ -41,6 +44,7 @@ An idea or method used when building with language models.
 | 🟪 **LLM** | Large language model: a program trained on huge amounts of text that predicts likely next words, which lets it answer questions and write text. | V2 seed | [V2 record](v2-baseline/part-1-foundations/02-first-llm-chat.md) |
 | 🟪 **LLM as judge** | Using a second model to grade another model's answers when code cannot score them. | V2 seed |  |
 | 🟪 **LLM gateway** | One front door for calling many model providers the same way, with fallback and retries. | sub-stage 1.2 |  |
+| 🟪 **MCP adapters** | A LangChain package that connects to an MCP server and turns its tools, resources and prompts into LangChain objects (client side only). | E6 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **MRR** | Mean reciprocal rank: how high the first correct result sits (rank 1 scores 1, rank 2 scores 0.5), averaged over all questions. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
 | 🟪 **Multi-source RAG** | RAG over more than one knowledge base, with a decision about which to search (a router, all of them, or the model's own choice) and a way to merge the results. | E1.1 |  |
 | 🟪 **Open-weights model** | A model whose trained numbers are published, so you can run it yourself. | V2 seed |  |
@@ -54,17 +58,22 @@ An idea or method used when building with language models.
 | 🟪 **RAG** | Retrieval-augmented generation: fetch relevant documents first and give them to the model, so its answer is based on your data and can cite sources. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **recall@k** | Of the documents that should come back, the share found in the first k results. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
 | 🟪 **Reciprocal rank fusion (RRF)** | A way to merge several best-first result lists into one using only each item's position, so scores from different searches never have to be compared. | sub-stage 4.1 |  |
+| 🟪 **Recursion limit** | A hard cap on how many steps a graph run may take, a backstop against endless loops. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Relevance check** | A model reads the question and each retrieved passage and says which passages actually help answer it; the rest are dropped. | sub-stage 5.4 |  |
 | 🟪 **Reranker** | A second, more careful model that re-orders the first search results so the best ones come first. | sub-stage 4.1 |  |
 | 🟪 **Retrieval** | Finding the pieces of text most relevant to a question before the model answers. | V2 seed | [V2 record](v2-baseline/part-2-grounded-intelligence/05-realistic-crm-rag.md) |
 | 🟪 **Sparse vector** | A vector with one number per word, mostly zeros: it records which words a text contains, for keyword search. The opposite of a dense embedding. | sub-stage 4.1 |  |
+| 🟪 **State graph** | An agent's steps drawn as boxes (nodes) and arrows (edges) around one shared record (the state); the framework runs it and saves the state. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Streaming** | Sending the model's answer word by word as it is produced, instead of waiting for the whole answer. Usually done with Server-Sent Events (SSE). | sub-stage 1.4 |  |
 | 🟪 **Structured output** | Making the model answer in a fixed shape (JSON that matches a schema) instead of free text, so code can use it safely. | sub-stage 2.1 |  |
 | 🟪 **System prompt** | Hidden instructions that set the model's role and rules before the user's message. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
 | 🟪 **Text splitter** | A tool that cuts a long text into chunks, preferring to cut at paragraph, line and word edges instead of at a fixed character count. | sub-stage 5.5 |  |
+| 🟪 **Thread id** | The key a saved agent run is stored under, so the same id finds the same paused run. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Tool calling** | The model asks the app to run a function, for example looking up a company, then uses the result in its answer. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/09-tool-calling-mcp.md) |
+| 🟪 **Tool node** | A ready-made graph step that runs the tool calls a model asked for. This project writes that step by hand instead. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Vector database** | A database built to store embeddings and quickly find the nearest ones. Qdrant is ours. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Vector search** | Finding the stored texts whose embeddings are closest to the question's embedding. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
+| 🟪 **Vector store** | A framework's wrapper over a vector database, for adding and searching embeddings. | sub-stage 5.5 | [guide](code-walkthrough-langgraph-langchain.md) |
 
 ## 🟦 AI framework, library or tools
 

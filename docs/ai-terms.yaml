@@ -36,6 +36,7 @@ targets:
   - docs/stages/README.md
   - docs/stages/*.md
   - docs/python-extensions.md
+  - docs/code-walkthrough-langgraph-langchain.md
   - docs/concepts/*.md
   - evals/README.md
 
@@ -378,6 +379,78 @@ terms:
     match: ["prebuilt agent", "create_agent"]
     meaning: "A ready-made agent loop from a framework: the model chooses which tools to call, the framework runs them and loops until the model answers without a tool call."
     since: "5.5"
+  - id: state-graph
+    name: State graph
+    category: concept
+    match: ["state graph", "state graphs"]
+    ignore_case: true
+    meaning: "An agent's steps drawn as boxes (nodes) and arrows (edges) around one shared record (the state); the framework runs it and saves the state."
+    since: "3.2"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: conditional-edge
+    name: Conditional edge
+    category: concept
+    match: ["conditional edge", "conditional edges"]
+    ignore_case: true
+    meaning: "A graph arrow whose target is chosen by a small function that reads the state, such as 'approved: go to draft, otherwise go back to analyze'."
+    since: "3.2"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: thread-id
+    name: Thread id
+    category: concept
+    match: ["thread id", "thread ids"]
+    ignore_case: true
+    meaning: "The key a saved agent run is stored under, so the same id finds the same paused run."
+    since: "3.2"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: recursion-limit
+    name: Recursion limit
+    category: concept
+    match: ["recursion limit", "recursion limits"]
+    ignore_case: true
+    meaning: "A hard cap on how many steps a graph run may take, a backstop against endless loops."
+    since: "3.2"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: tool-node
+    name: Tool node
+    category: concept
+    match: ["tool node"]
+    ignore_case: true
+    meaning: "A ready-made graph step that runs the tool calls a model asked for. This project writes that step by hand instead."
+    since: "3.2"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: chat-model-adapter
+    name: Chat model
+    category: concept
+    match: ["chat model", "chat models"]
+    ignore_case: true
+    meaning: "The shape LangChain expects from a model; an adapter lets our own gateway fill that shape."
+    since: "5.5"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: bind-tools
+    name: Bind tools
+    category: concept
+    match: ["bind tools", "bind_tools"]
+    ignore_case: true
+    meaning: "Telling a chat model which tools it may call."
+    since: "5.5"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: vector-store
+    name: Vector store
+    category: concept
+    match: ["vector store", "vector stores"]
+    ignore_case: true
+    meaning: "A framework's wrapper over a vector database, for adding and searching embeddings."
+    since: "5.5"
+    learn: code-walkthrough-langgraph-langchain.md
+  - id: mcp-adapters
+    name: MCP adapters
+    category: concept
+    match: ["MCP adapters", "langchain-mcp-adapters"]
+    ignore_case: true
+    meaning: "A LangChain package that connects to an MCP server and turns its tools, resources and prompts into LangChain objects (client side only)."
+    since: "E6"
+    learn: code-walkthrough-langgraph-langchain.md
 
   # --------------------------------------------------------------------- tools
   - id: langgraph

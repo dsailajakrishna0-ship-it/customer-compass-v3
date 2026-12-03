@@ -74,7 +74,7 @@ nuanced "did the answer actually make sense" grading.
 
 PR 4 flagged that `MIN_SIMILARITY=0.3` (inherited unchanged from the old
 🟩pgvector/mxbai-embed-large pipeline) didn't filter unrelated questions well
-with the new `gemini-embedding-001` 🟪embeddings (Google's text → vector embedding model, not a chat model). Sampling real similarity
+with the new `gemini-embedding-001` 🟪embeddings (Google's text → vector embedding model, not a 🟪chat model). Sampling real similarity
 scores against the live corpus showed a clear gap:
 
 | Question type | Similarity range |

@@ -129,7 +129,7 @@ Writing "what the API does when the model is unavailable" showed that it did **n
 | Shop idea | Project idea | In the code |
 | --- | --- | --- |
 | Putting an order in the "waiting for customer" drawer, written on paper, not remembered | **Checkpoint** | `app/agent/checkpoint.py`: LangGraph's Postgres saver and its own tables |
-| The order number on the drawer label | **Thread id** | `thread_id(company, note)`: a hash both endpoints can recompute |
+| The order number on the drawer label | **🟪Thread id** | `thread_id(company, note)`: a hash both endpoints can recompute |
 | The customer says yes, you pull the order and finish it | **Resume** | `resume_run()` in `app/agent/workflow.py` |
 
 **Why a derived id.** The API contract has no run id (`/recommend` has exact keys; `/confirm` takes three fields), and the 26 contract tests must pass unchanged. So both endpoints compute the id from what the user sees: the company name and the proposed note. If no saved run matches (an edited note, a restart before 3.2b, a different company name such as "Acme" instead of "Acme Fabrication"), `/confirm` does what it always did: it writes directly. The worst case is today's behaviour. See [ADR 0018](../adr/0018-langgraph-graph-and-resume.md), including its 3.2b amendment: the pause lives in a second small graph, because the id is only known once the note is drafted.
@@ -216,7 +216,7 @@ Bright green is new in this sub-stage, amber is an existing module that changed,
 - **State**: the plain dictionary the nodes hand to each other; a node returns only what it changed.
 - **`interrupt()`**: the 🟦LangGraph call that stops a run at a node and waits for an answer.
 - **Checkpoint, 🟪checkpointer**: a saved copy of the state; the checkpointer is what writes it, here to Postgres.
-- **Thread id**: the label a saved run is stored under; here a hash of the company name and the proposed note.
+- **🟪Thread id**: the label a saved run is stored under; here a hash of the company name and the proposed note.
 - **Resume**: continuing a saved run with the user's answer (`Command(resume=...)`).
 
 ## Check your understanding
@@ -268,7 +268,7 @@ The 🟪checkpointer saves the state in Postgres, and only plain values (strings
 
 <details><summary>10. The API has no run id. How does /agent/confirm find the run that /agent/recommend paused?</summary>
 
-Both compute the same thread id from the company name and the proposed note. If no saved run matches (an edited note, a different company spelling), /confirm writes directly, as it always did, so the worst case is the old behaviour.
+Both compute the same 🟪thread id from the company name and the proposed note. If no saved run matches (an edited note, a different company spelling), /confirm writes directly, as it always did, so the worst case is the old behaviour.
 </details>
 
 <details><summary>11. Why is the agent two graphs and not one?</summary>

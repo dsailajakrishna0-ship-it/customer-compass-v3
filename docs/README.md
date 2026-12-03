@@ -40,12 +40,13 @@ Start here. The repo is the V3 learning project, seeded from `customer-compass-v
 | [acceptance-runbook.md](acceptance-runbook.md) | One linear walk through every Stage 0 to 4 PR: start, questions to type, expected results, stop or undo. |
 | [smoke-test.md](smoke-test.md) | The quick path (about 30 minutes): the same checks as the runbook, short, with the re-ingest step after every wipe. |
 | [hand-test-script.md](hand-test-script.md) | One page, about 20 minutes with keys: the same three questions on the application and on every comparison-lab backend, what to look for, and what the small sample data can and cannot prove. |
+| [code-walkthrough-langgraph-langchain.md](code-walkthrough-langgraph-langchain.md) | The code level of the Python app: what the account follow-up agent does, LangGraph and LangChain terms, the graphs step by step with file and line, pause and resume, and an interview cheat sheet. |
 | [troubleshooting.md](troubleshooting.md) | Known local-startup issues and how to use the chat panel. |
 | [../evals/README.md](../evals/README.md) | The promptfoo evaluation suites. |
 
 ## Learning record (V2 baseline)
 
-[v2-baseline/](v2-baseline/README.md) holds the frozen Stage 1–10 documents: how each part was hand-built in V2, with the goal, scope, acceptance criteria and honest limits. They are the "before" that V3 stages compare against. For the code level (what `MCPServer`, an agent module or a tool loop actually do), read the [V2 code walkthrough](v2-baseline/code-walkthrough.md).
+[v2-baseline/](v2-baseline/README.md) holds the frozen Stage 1–10 documents: how each part was hand-built in V2, with the goal, scope, acceptance criteria and honest limits. They are the "before" that V3 stages compare against. For the code level (what `MCPServer`, an agent module or a tool loop actually do), read the [V2 code walkthrough](v2-baseline/code-walkthrough.md); for how the V3 Python app uses LangGraph and LangChain, read the [LangGraph and LangChain walkthrough](code-walkthrough-langgraph-langchain.md).
 
 ## Conventions
 
