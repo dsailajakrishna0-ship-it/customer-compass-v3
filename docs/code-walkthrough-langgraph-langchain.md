@@ -133,6 +133,41 @@ The node **names** (the strings in `add_node`) are saved in Postgres with paused
 
 ---
 
+### 2.5 The file call flow: who calls whom
+
+This is the account review use case from the HTTP request to the model call, one arrow per call. Every path is under `apps/api-py/app/`.
+
+```text
+POST /agent/recommend
+  -> routes/agent.py                                   the HTTP route: receives the request
+  -> agent/workflow/runs/account_review_run.py         the run file: run_account_review builds the graph, runs it, handles pause and resume
+  -> agent/workflow/graphs/account_review_graph.py     the graph file: add_node and add_edge, the shape of the workflow
+  -> LangGraph runs the nodes in the order of the graph:
+       classify_node.py                 plain node: is the request in scope
+       -> gather_evidence_node.py       plain node: CRM facts
+       -> search_documents_node.py      plain node: document search
+       -> analyze_node.py               agent node -> agents/analyst_agent.py       -> LLM gateway (the model call)
+       -> review_node.py                agent node -> agents/reviewer_agent.py      -> LLM gateway
+            "revise" -> prepare_revision_node.py -> back to analyze_node.py (a limited loop)
+       -> draft_node.py                 agent node -> agents/task_drafter_agent.py  -> LLM gateway
+       -> END of part one: the state is saved in Postgres
+POST /agent/confirm
+  -> routes/agent.py -> account_review_run.py (resume_run)
+  -> human_approval_node.py             plain node: the pause; the answer arrives here
+  -> write_node.py                      plain node: creates the task, only after a yes
+```
+
+How to read it:
+- **Run file:** starts the graph and manages the pause. It contains no steps.
+- **Graph file:** says which node follows which. It contains no model calls.
+- **Node files:** each does one step. The three agent nodes hand over to one agent file each.
+- **🟪Agent files:** hold the prompt, the one model call and the reply parser.
+- **Support files:** `agent/runtime/` holds the limits, the trace, the checkpointer and the run context. `agent/workflow/state.py` holds the shared state that travels between nodes.
+
+The other two use cases follow the same pattern: the supervised team goes `supervised_run.py -> supervised_graph.py -> propose_action_node / check_proposal_node ...`, and multi-source chat is `multi_chat_graph.py` (its route still builds the run itself and has no separate run file).
+
+Read from the code at the PR #122 commit; not run end to end.
+
 ## 3. Walkthrough, in execution order
 
 ### 3.1 The account follow-up agent (LangGraph)
