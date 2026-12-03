@@ -5,8 +5,8 @@ that the task was written by the resumed run, which an outside caller cannot see
 
 import pytest
 
-from app.agent.runs import account_review as workflow
 from app.agent.runtime.checkpoint import get_checkpointer, thread_id
+from app.agent.workflow.runs import account_review_run as workflow
 from tests.contract.conftest import (  # noqa: F401  (pytest fixtures)
     TEST_NOTE_PREFIX,
     ScriptedModel,

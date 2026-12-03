@@ -1,23 +1,23 @@
 """The agents: one file per agent, named after its role. See docs/agents-and-nodes.md.
 
 Everything an agent module defines is re-exported here, so `from app.agent import agents` gives
-`agents.run_analyst`, `agents.Recommendation`, `agents.LlmCall` and so on.
+`agents.run_analyst_agent`, `agents.Recommendation`, `agents.LlmCall` and so on.
 """
 
-from app.agent.agents.analyst import (
+from app.agent.agents.analyst_agent import (
     ANALYST_SYSTEM_PROMPT,
     Recommendation,
     parse_recommendation,
-    run_analyst,
+    run_analyst_agent,
     unknown_citations,
 )
-from app.agent.agents.answerer import (
+from app.agent.agents.answerer_agent import (
     ANSWERER_SYSTEM_PROMPT,
     CITATION,
     NOT_FOUND_ANSWER,
     Answer,
     ground_answer,
-    run_answerer,
+    run_answerer_agent,
 )
 from app.agent.agents.common import (
     EVIDENCE_LABEL,
@@ -27,24 +27,24 @@ from app.agent.agents.common import (
     labels_in,
     parse_json_object,
 )
-from app.agent.agents.reviewer import (
+from app.agent.agents.reviewer_agent import (
     REVIEWER_SYSTEM_PROMPT,
     Review,
     parse_review,
-    run_reviewer,
+    run_reviewer_agent,
 )
-from app.agent.agents.supervisor import (
+from app.agent.agents.supervisor_agent import (
     MAX_QUERY_CHARS,
     SUPERVISOR_SYSTEM_PROMPT,
     Proposal,
     clean_query,
     parse_proposal,
-    run_supervisor,
+    run_supervisor_agent,
 )
-from app.agent.agents.task_drafter import (
+from app.agent.agents.task_drafter_agent import (
     DRAFTER_SYSTEM_PROMPT,
     clean_task_note,
-    run_task_drafter,
+    run_task_drafter_agent,
 )
 
 __all__ = [
@@ -72,10 +72,10 @@ __all__ = [
     "parse_proposal",
     "parse_recommendation",
     "parse_review",
-    "run_analyst",
-    "run_answerer",
-    "run_reviewer",
-    "run_supervisor",
-    "run_task_drafter",
+    "run_analyst_agent",
+    "run_answerer_agent",
+    "run_reviewer_agent",
+    "run_supervisor_agent",
+    "run_task_drafter_agent",
     "unknown_citations",
 ]

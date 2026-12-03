@@ -7,7 +7,7 @@ flowchart TB
     CL -->|"stdio: JSON-RPC<br/>a new subprocess per turn"| SV["mcp/server.py<br/>L3 MCP server: MCPServer, @server.tool"]
     SV --> TL["mcp/tools.py<br/>L2 the four tool functions"]
     TL --> DB[("Postgres + Qdrant")]
-    AR --> WF["agent/runs, graphs, nodes + runtime/<br/>L7 plain-code orchestration"]
+    AR --> WF["agent/workflow/ (runs, graphs, nodes) + runtime/<br/>L7 plain-code orchestration"]
     WF --> AG["agent/agents/<br/>L6 three agents: prompt + parser"]
     AG --> GEN
     WF -.->|"calls the tool functions directly,<br/>not through MCP"| TL

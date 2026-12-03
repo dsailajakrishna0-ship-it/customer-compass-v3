@@ -35,7 +35,7 @@ async def test_analyst_includes_reviewer_feedback_on_revision():
         agents.Recommendation(action="Call them", rationale="r", evidence=["E1"]),
         reviews=[agents.Review("approve", [])],
     )
-    rec, _ = await agents.run_analyst(llm, "E1 fact", reviewer_feedback=["cite evidence"])
+    rec, _ = await agents.run_analyst_agent(llm, "E1 fact", reviewer_feedback=["cite evidence"])
     assert "cite evidence" in llm.prompts["analyst"][0]
     assert rec.evidence == ["E1"]
 
@@ -43,9 +43,9 @@ async def test_analyst_includes_reviewer_feedback_on_revision():
 @pytest.mark.asyncio
 async def test_drafter_falls_back_to_action_and_caps_length():
     rec = agents.Recommendation(action="Send pricing", rationale="r")
-    note, _ = await agents.run_task_drafter(constant_model("not json"), rec)
+    note, _ = await agents.run_task_drafter_agent(constant_model("not json"), rec)
     assert note == "Send pricing"
-    long_note, _ = await agents.run_task_drafter(
+    long_note, _ = await agents.run_task_drafter_agent(
         constant_model('{"task_note": "' + "a" * 900 + '"}'), rec
     )
     assert len(long_note) == agents.TASK_NOTE_MAX_CHARS

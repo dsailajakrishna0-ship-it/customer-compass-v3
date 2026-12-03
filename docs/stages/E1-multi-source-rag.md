@@ -102,12 +102,12 @@ flowchart TD
 
 | Piece | File | Job |
 | --- | --- | --- |
-| The graph and the route | `app/agent/graphs/multi_chat.py`, `app/agent/nodes/multi_chat/`, `app/routes/multi_chat.py` | the edges, one file per node, the tool loop, the guard; the route builds the response |
+| The graph and the route | `app/agent/workflow/graphs/multi_chat_graph.py`, `app/agent/workflow/nodes/multi_chat/`, `app/routes/multi_chat.py` | the edges, one file per node, the tool loop, the guard; the route builds the response |
 | Router and merge | `app/rag/multi_source.py` | read the router's JSON safely, search several corpora concurrently, fuse by rank, rerank |
 
 ### Concept 5 — A graph that decides, not only a graph that runs
 
-The account 🟪agent of Stage 3 is a sequence with one loop. This graph's job is **branching**: a 🟪conditional edge picks the strategy, another the router's verdict, and the agent's tool loop is a visible cycle with a limit (`agent_turn` → `run_tools` → `agent_turn`, or `force_final`). The shape is declared in `build_graph()`, so it can be read, drawn and tested (a test asserts the cycle exists) instead of being buried in a `while`.
+The account 🟪agent of Stage 3 is a sequence with one loop. This graph's job is **branching**: a 🟪conditional edge picks the strategy, another the router's verdict, and the agent's tool loop is a visible cycle with a limit (`agent_turn` → `run_tools` → `agent_turn`, or `force_final`). The shape is declared in `build_multi_chat_graph()`, so it can be read, drawn and tested (a test asserts the cycle exists) instead of being buried in a `while`.
 
 ### Concept 6 — A 🟪query routing router is a classifier, so plan for it being wrong
 

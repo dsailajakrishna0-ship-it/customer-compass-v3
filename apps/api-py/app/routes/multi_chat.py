@@ -7,7 +7,7 @@ Three ways to decide where to look, chosen with `"strategy"`:
 - `all`: search every knowledge base and merge the results by rank (then the optional reranker);
 - `agent`: the model gets a `search_knowledge_base` tool and chooses where, and how often, to search.
 
-All three are one LangGraph graph (`app/agent/graphs/multi_chat.py`, nodes in `app/agent/nodes/multi_chat/`), because the Python edition's agent engine is
+All three are one LangGraph graph (`app/agent/workflow/graphs/multi_chat_graph.py`, nodes in `app/agent/workflow/nodes/multi_chat/`), because the Python edition's agent engine is
 LangGraph (ADR 0018) and the shape of the three strategies is the point of the extension: a conditional
 edge picks the strategy, a second one the router's verdict, and the agent's tool loop is a visible cycle
 (`agent_turn` -> `run_tools` -> `agent_turn`), not a `while` hiding in a function. The nodes are plain
@@ -26,10 +26,15 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 
 from app import tracing
-from app.agent.agents.knowledge import MAX_CALLS_PER_REPLY, MAX_TOOL_ITERATIONS
-from app.agent.graphs.multi_chat import build_graph
-from app.agent.nodes.multi_chat.helpers import ENDPOINT, NOTHING_FOUND, answer_hints, kb_chunk
-from app.agent.state import MultiState
+from app.agent.agents.knowledge_agent import MAX_CALLS_PER_REPLY, MAX_TOOL_ITERATIONS
+from app.agent.workflow.graphs.multi_chat_graph import build_multi_chat_graph
+from app.agent.workflow.nodes.multi_chat.helpers import (
+    ENDPOINT,
+    NOTHING_FOUND,
+    answer_hints,
+    kb_chunk,
+)
+from app.agent.workflow.state import MultiState
 from app.memory.turn import Turn
 from app.memory.turn import begin as begin_turn
 from app.routes.chat import ChatRequest, _citation
@@ -46,7 +51,7 @@ __all__ = [
     "NOTHING_FOUND",
     "MultiChatRequest",
     "answer_hints",
-    "build_graph",
+    "build_multi_chat_graph",
     "build_response",
     "multi_chat",
     "router",
@@ -89,7 +94,7 @@ async def run(body: MultiChatRequest, turn: Turn | None = None) -> MultiState:
         ],
     }
     with tracing.span("multi_chat.run", "chain", {"multi.strategy": body.strategy}) as span:
-        final: MultiState = await build_graph().ainvoke(
+        final: MultiState = await build_multi_chat_graph().ainvoke(
             initial, config={"recursion_limit": RECURSION_LIMIT}
         )
         span.set(

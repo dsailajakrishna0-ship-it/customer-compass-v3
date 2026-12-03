@@ -181,6 +181,8 @@ The Java edition reached feature parity with Stages 0 to 4 on 2026-11-13. From t
 | **E5 comparison lab, frameworks only** (the Python twin of Java's J8) | Seven topics each built with 🟦LangChain and LangGraph, one named folder per approach, no hand-written side (the application is the hand-written side): E5.1 shared parts and 🟪tool calling, E5.2 ingestion, E5.3 🟪retrieval, E5.4 observability, E5.5 agent graph, E5.6 memory, E5.7 multi-agent patterns, E5.8 write-up. Plan: [E5 guide](stages/E5-comparison-lab.md) | E5.1 to E5.7 merged, E5.8 (write-up) in review |
 | **E6 🟦MCP capabilities** (Python; Java twin later) | Two read-only MCP resources and two 🟪prompts on the existing server, tools generated from an OpenAPI document through an allowlist (reads only, separate off-by-default server, stale check), a client that lists all capabilities, and a LangChain 🟪MCP adapters comparison in the lab. Plan: [E6 guide](stages/E6-mcp-capabilities.md) | In review |
 
+**Follow-ups (not scheduled).** *Java twin: same convention later (Controller/Service style).* The Python edition now names things by role so a flow can be read while debugging (`_agent`, `_node`, `_graph`, `_run`; [ADR 0048](adr/0048-agents-nodes-graphs-layout.md)). The Java edition would take the same idea in its own style, for example `AnalystAgentService` and `AnalyzeNode`, with graph and run classes named the same way. Nothing in the Java repo has been changed.
+
 ## Risks
 
 | Risk | Mitigation |

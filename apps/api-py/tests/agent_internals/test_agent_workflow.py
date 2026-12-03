@@ -3,8 +3,8 @@ import asyncio
 import pytest
 
 from app.agent.agents import Recommendation, Review
-from app.agent.runs import account_review as workflow
 from app.agent.runtime.policies import AgentLimits
+from app.agent.workflow.runs import account_review_run as workflow
 from app.crm.queries import CompanyRef, InteractionFact
 from tests.fakes import FakeAgentModel
 
@@ -69,17 +69,23 @@ def fake_dependencies(monkeypatch):
     async def record_events(endpoint, events):
         state["audit"].append((endpoint, [e.pattern for e in events]))
 
-    monkeypatch.setattr("app.agent.nodes.account_review.classify.list_companies", list_companies)
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.gather_evidence.get_company_summary_tool", summary
+        "app.agent.workflow.nodes.account_review.classify_node.list_companies", list_companies
     )
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.gather_evidence.get_recent_interactions", interactions
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_company_summary_tool",
+        summary,
     )
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.search_documents.search_documents_tool", docs
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_recent_interactions",
+        interactions,
     )
-    monkeypatch.setattr("app.agent.nodes.account_review.draft.record_events", record_events)
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.search_documents_node.search_documents_tool", docs
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.draft_node.record_events", record_events
+    )
     return state
 
 
@@ -181,7 +187,7 @@ async def test_injected_interaction_text_is_neutralized_and_audited(fake_depende
 
 
 def test_the_graph_has_the_documented_nodes_and_one_loop():
-    graph = workflow.build_graph().get_graph()
+    graph = workflow.build_account_review_graph().get_graph()
     assert set(graph.nodes) - {"__start__", "__end__"} == {
         "classify", "evidence", "documents", "analyze", "review", "prepare_revision", "draft",
     }  # fmt: skip
@@ -207,7 +213,7 @@ async def test_the_state_is_plain_data_so_a_checkpointer_can_save_it():
 
     limits = AgentLimits()
     ctx = workflow.RunContext(FakeAgentModel(ANALYST_OK, [APPROVE]), limits, RunBudget(limits))
-    final = await workflow.build_graph().ainvoke(
+    final = await workflow.build_account_review_graph().ainvoke(
         {"message": "Analyze Acme Fabrication and recommend a next action"},
         config={"configurable": {"ctx": ctx}},
     )
@@ -229,7 +235,9 @@ def writes(monkeypatch):
         calls.append((company_name, note, confirm))
         return {"status": "confirmed", "task": {"id": len(calls), "note": note}}
 
-    monkeypatch.setattr("app.agent.nodes.account_review.write.create_followup_task_tool", create)
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.write_node.create_followup_task_tool", create
+    )
     return calls
 
 

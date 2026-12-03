@@ -60,4 +60,4 @@ What gets easier, what gets harder, what to re-check later.
 | [0029](0029-knowledge-bases.md) | Knowledge bases: several corpora, each its own Qdrant collection (Python extension E1.1) | Accepted |
 | [0046](0046-tools-generated-from-openapi.md) | MCP tools generated from the OpenAPI document through an allowlist, reads only (Python extension E6.3) | Accepted |
 | [0047](0047-mcp-resources-prompts-and-adapters.md) | MCP resources and prompts; LangChain adapters stay client-side, in the lab (Python extension E6) | Accepted |
-| [0048](0048-agents-nodes-graphs-layout.md) | Agents, nodes and graphs in their own packages, PEP 8 names, a convention test; node name strings frozen | Accepted |
+| [0048](0048-agents-nodes-graphs-layout.md) | Agents, nodes and graphs in their own packages, role-suffixed names (`_agent`, `_node`, `_graph`, `_run`), a convention test, node-run logs and span attributes; node name strings frozen | Accepted |

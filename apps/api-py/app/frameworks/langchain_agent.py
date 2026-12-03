@@ -1,6 +1,6 @@
 """Stage 5.5, seam 3: the evidence-and-analysis part of the agent, written with LangChain's prebuilt agent.
 
-Our agent (app/agent/graphs/account_review.py) is a fixed LangGraph graph: code decides the order (company, CRM facts,
+Our agent (app/agent/workflow/graphs/account_review_graph.py) is a fixed LangGraph graph: code decides the order (company, CRM facts,
 recent interactions, documents), then one Analyst call. Here a prebuilt tool-calling agent
 (`langchain.agents.create_agent`) decides which tools to call and when to stop, then answers with the same
 JSON recommendation. Everything that makes the agent safe stays ours and is shared with the manual graph:
@@ -25,17 +25,17 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from app.agent import agents
-from app.agent.nodes.account_review.analyze import analyze
-from app.agent.nodes.account_review.classify import classify
-from app.agent.nodes.account_review.draft import draft
-from app.agent.nodes.account_review.gather_evidence import MAX_DEALS, MAX_INTERACTIONS
-from app.agent.nodes.account_review.prepare_revision import prepare_revision
-from app.agent.nodes.account_review.review import after_review, review
-from app.agent.nodes.account_review.search_documents import MAX_DOCS
-from app.agent.nodes.common import add_item, ctx_of
-from app.agent.nodes.markers import agent_node
 from app.agent.runtime.context import RunContext
-from app.agent.state import AgentState
+from app.agent.workflow.nodes.account_review.analyze_node import analyze_node
+from app.agent.workflow.nodes.account_review.classify_node import classify_node
+from app.agent.workflow.nodes.account_review.draft_node import draft_node
+from app.agent.workflow.nodes.account_review.gather_evidence_node import MAX_DEALS, MAX_INTERACTIONS
+from app.agent.workflow.nodes.account_review.prepare_revision_node import prepare_revision_node
+from app.agent.workflow.nodes.account_review.review_node import after_review, review_node
+from app.agent.workflow.nodes.account_review.search_documents_node import MAX_DOCS
+from app.agent.workflow.nodes.common import add_item, ctx_of
+from app.agent.workflow.nodes.markers import agent_node
+from app.agent.workflow.state import AgentState
 from app.crm.queries import get_recent_interactions as recent_interactions
 from app.frameworks import require
 from app.llm.types import GenerationResult
@@ -224,7 +224,7 @@ def _tools(state: AgentState, ctx: RunContext, items: list[dict], findings: list
 
 
 @agent_node("analyst")
-async def research(state: AgentState, config) -> AgentState:
+async def research_node(state: AgentState, config) -> AgentState:
     """Replaces `evidence`, `documents` and `analyze`: a prebuilt agent picks the tools, we keep the
     labels, the scans, the budget and the trace, and the answer is parsed with our safe parser."""
     ctx = ctx_of(config)
@@ -232,7 +232,7 @@ async def research(state: AgentState, config) -> AgentState:
         # A revision does not gather the evidence again: the Reviewer's reasons go back to the Analyst
         # with the evidence already collected, exactly as in the manual graph (same step cost, same
         # prompt). The prebuilt agent's value is in choosing the tools, not in rewriting an answer.
-        return await analyze(state, config)
+        return await analyze_node(state, config)
     ctx.budget.spend()  # the whole research loop is the Analyst's one step; each tool call adds its own
     items: list[dict] = []
     findings: list[dict] = []
@@ -278,11 +278,11 @@ async def research(state: AgentState, config) -> AgentState:
 
 # graph node name (persisted: do not rename) -> the function that runs it
 NODES: dict[str, Any] = {
-    "classify": classify,
-    "research": research,
-    "review": review,
-    "prepare_revision": prepare_revision,
-    "draft": draft,
+    "classify": classify_node,
+    "research": research_node,
+    "review": review_node,
+    "prepare_revision": prepare_revision_node,
+    "draft": draft_node,
 }
 
 
@@ -314,5 +314,5 @@ __all__ = [
     "build_graph_cached",
     "build_graph_frameworks",
     "gateway_chat_model",
-    "research",
+    "research_node",
 ]

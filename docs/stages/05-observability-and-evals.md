@@ -49,7 +49,7 @@ Until now the only record of a request was one log line and the audit tables. Th
 | 🟡 | `app/llm/gateway.py` | A `generation` span per model call: model, tokens, latency, fallback |
 | 🟡 | `app/rag/retrieve.py` | A `retriever` span: mode, results, similarity range |
 | 🟡 | `app/routes/chat.py` | A `tool` span per executed 🟪tool call |
-| 🟡 | `app/agent/runtime/trace.py`, `app/agent/runs/account_review.py` | One span per 🟪agent step under `agent.run` and `agent.resume` |
+| 🟡 | `app/agent/runtime/trace.py`, `app/agent/workflow/runs/account_review_run.py` | One span per 🟪agent step under `agent.run` and `agent.resume` |
 | 🟡 | `app/config.py`, `app/main.py`, `.env.example` | `TRACING_*` and `LANGFUSE_*` settings; start and stop |
 | 🟡 | `docker-compose.yml` | The optional `observability` profile |
 | 🟢 | `tests/test_tracing.py`, `tests/agent_internals/test_agent_tracing.py` | 34 tests with an in-memory exporter, no 🟦Langfuse needed |

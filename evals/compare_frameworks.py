@@ -113,9 +113,9 @@ def loc_of(*objects) -> int:
 
 def lines_of_code() -> dict[str, dict[str, int]]:
     """What each side adds for each seam, counted from the source in this checkout."""
-    from app.agent.nodes.account_review.analyze import analyze
-    from app.agent.nodes.account_review.gather_evidence import gather_evidence
-    from app.agent.nodes.account_review.search_documents import search_documents
+    from app.agent.workflow.nodes.account_review.analyze_node import analyze_node
+    from app.agent.workflow.nodes.account_review.gather_evidence_node import gather_evidence_node
+    from app.agent.workflow.nodes.account_review.search_documents_node import search_documents_node
     from app.frameworks import chunker as lc_chunker
     from app.frameworks import langchain_agent as lc_agent
     from app.frameworks import retriever as lc_retriever
@@ -131,7 +131,7 @@ def lines_of_code() -> dict[str, dict[str, int]]:
             "frameworks": loc_of(lc_retriever, ingest._with_framework_metadata),
         },
         "agent": {
-            "manual": loc_of(gather_evidence, search_documents, analyze),
+            "manual": loc_of(gather_evidence_node, search_documents_node, analyze_node),
             "frameworks": loc_of(lc_agent),
         },
     }

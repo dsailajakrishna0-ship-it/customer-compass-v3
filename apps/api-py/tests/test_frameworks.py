@@ -255,10 +255,10 @@ class TestFrameworkAgent:
         assert plain[2] == {"role": "tool", "tool_call_id": "c1", "content": "E1 [doc] text"}
 
     def test_the_prebuilt_graph_keeps_the_same_state_and_shared_nodes(self):
-        from app.agent.runs import account_review as workflow
+        from app.agent.workflow.runs import account_review_run as workflow
         from app.frameworks.langchain_agent import build_graph_frameworks
 
-        manual, prebuilt = workflow.build_graph(), build_graph_frameworks()
+        manual, prebuilt = workflow.build_account_review_graph(), build_graph_frameworks()
         shared = {"classify", "review", "prepare_revision", "draft"}
         assert shared <= set(manual.get_graph().nodes) & set(prebuilt.get_graph().nodes)
         assert "research" in prebuilt.get_graph().nodes

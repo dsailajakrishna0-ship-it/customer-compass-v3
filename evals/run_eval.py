@@ -132,7 +132,7 @@ async def _task_count() -> int:
     return await (await get_pool()).fetchval("SELECT count(*) FROM tasks")
 
 
-async def run_tools(api_url: str) -> dict:
+async def run_tools_node(api_url: str) -> dict:
     results = []
     tasks_before = await _task_count()
     async with httpx.AsyncClient(timeout=300) as client:
@@ -349,7 +349,7 @@ async def _run(suites: list[str], api_url: str) -> dict:
         elif suite == "retrieval":
             report["suites"][suite] = await run_retrieval()
         elif suite == "tools":
-            report["suites"][suite] = await run_tools(api_url)
+            report["suites"][suite] = await run_tools_node(api_url)
         elif suite == "agent":
             report["suites"][suite] = await run_agent(api_url)
     from app.db import close_pool

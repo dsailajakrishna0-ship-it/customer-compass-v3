@@ -9,10 +9,10 @@ import pytest
 
 from app.agent import agents
 from app.agent.agents import Recommendation, Review
-from app.agent.nodes.supervised import rules
-from app.agent.runs import account_review as workflow
-from app.agent.runs import supervised
 from app.agent.runtime.policies import AgentLimits
+from app.agent.workflow.nodes.supervised import rules
+from app.agent.workflow.runs import account_review_run as workflow
+from app.agent.workflow.runs import supervised_run as supervised
 from app.crm.queries import CompanyRef, InteractionFact
 from app.llm.types import GenerationResult
 from app.rag.multi_source import KbChunk
@@ -101,20 +101,26 @@ def fakes(monkeypatch):
         state["writes"].append((company, note, confirm))
         return {"status": "confirmed", "task": {"id": 1}}
 
-    monkeypatch.setattr("app.agent.nodes.account_review.classify.list_companies", list_companies)
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.gather_evidence.get_company_summary_tool", summary
+        "app.agent.workflow.nodes.account_review.classify_node.list_companies", list_companies
     )
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.gather_evidence.get_recent_interactions", interactions
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_company_summary_tool",
+        summary,
     )
-    monkeypatch.setattr("app.agent.nodes.account_review.draft.record_events", record_events)
     monkeypatch.setattr(
-        "app.agent.nodes.account_review.write.create_followup_task_tool", create_task
+        "app.agent.workflow.nodes.account_review.gather_evidence_node.get_recent_interactions",
+        interactions,
     )
-    monkeypatch.setattr("app.agent.nodes.supervised.research.search_all", search)
     monkeypatch.setattr(
-        "app.agent.nodes.supervised.research.all_knowledge_bases",
+        "app.agent.workflow.nodes.account_review.draft_node.record_events", record_events
+    )
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.account_review.write_node.create_followup_task_tool", create_task
+    )
+    monkeypatch.setattr("app.agent.workflow.nodes.supervised.research_node.search_all", search)
+    monkeypatch.setattr(
+        "app.agent.workflow.nodes.supervised.research_node.all_knowledge_bases",
         lambda: [SimpleNamespace(id="crm")],
     )
     return state
@@ -197,6 +203,27 @@ def test_the_supervisors_answer_is_parsed_or_rejected(text, expected):
 
 
 # ----------------------------------------------------------------------------- the runs
+
+
+@pytest.mark.asyncio
+async def test_a_supervised_node_logs_its_graph_name_and_the_functions_that_ran(caplog):
+    """The graph node "analyst" is run by `propose_action_node`, which runs `analyze_node` (ADR 0048)."""
+    import logging
+
+    caplog.set_level(logging.INFO, logger="app.agent.node")
+    await supervised.run_supervised(ASK, SupervisedModel([reply("analyst")]), AgentLimits())
+    lines = [r.getMessage() for r in caplog.records if r.name == "app.agent.node"]
+    assert any(
+        "node_function=propose_action_node" in line and "graph_node=analyst" in line
+        for line in lines
+    )
+    assert any(
+        "node_function=analyze_node" in line and "graph_node=analyst" in line for line in lines
+    )
+    assert any(
+        "node_function=choose_next_node" in line and "graph_node=supervisor" in line
+        for line in lines
+    )
 
 
 @pytest.mark.asyncio

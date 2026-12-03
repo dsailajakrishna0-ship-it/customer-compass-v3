@@ -11,9 +11,9 @@ import pytest
 import pytest_asyncio
 from qdrant_client.models import PointStruct
 
-from app.agent.agents import knowledge as knowledge_agent
-from app.agent.nodes.multi_chat import respond as respond_node
-from app.agent.nodes.multi_chat import search as search_node
+from app.agent.agents import knowledge_agent as knowledge_agent
+from app.agent.workflow.nodes.multi_chat import respond_node as respond_node
+from app.agent.workflow.nodes.multi_chat import search_node as search_node
 from app.guardrails.prompt_guard import REDACTION_TAG
 from app.llm.types import GenerationResult, ToolCall
 from app.rag import multi_source, qdrant_store
@@ -21,7 +21,7 @@ from app.rag.multi_source import parse_route
 from app.rag.retrieve import RetrievedChunk
 from app.rag.sparse import document_vector
 from app.routes import chat, multi_chat
-from app.routes.multi_chat import MultiChatRequest, build_graph
+from app.routes.multi_chat import MultiChatRequest, build_multi_chat_graph
 from tests.fakes import model_result
 from tests.test_knowledge_bases import (  # noqa: F401 - fixtures and helpers shared with slice 1
     AGRI,
@@ -560,7 +560,7 @@ async def test_the_graph_state_stays_plain_data(both, scripted, strategy):
 
 
 def test_the_agents_tool_loop_is_a_visible_cycle_in_the_graph():
-    graph = build_graph().get_graph()
+    graph = build_multi_chat_graph().get_graph()
     edges = {(e.source, e.target) for e in graph.edges}
 
     assert {"guard", "router", "plan_all", "search", "respond", "agent_turn", "run_tools"} <= set(
