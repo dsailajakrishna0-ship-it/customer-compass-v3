@@ -52,6 +52,9 @@ Stages refer to [the roadmap](roadmap.md). "Seed" means it came with V2's final 
 | **🟦LiteLLM** | One interface to many model providers, with an ordered fallback chain, retries with backoff and a cool-down | 1.2 | In use |
 | **Pydantic** (🟪structured output and tool schemas) | Makes the model answer in a checked shape | 2.1 | Planned |
 | **🟦FastMCP** (streamable HTTP) | A long-running tool server instead of a new process per chat turn | 2.2 | Planned |
+| **🟦MCP resources and 🟪prompts** (official `mcp` SDK 2.3) | The other two things a server can offer besides tools: read-only data and person-picked templates | E6 | In review |
+| **Tools generated from an OpenAPI document** (own generator, allowlist) | One reviewed list decides which API reads become tools | E6 | In review |
+| **langchain-mcp-adapters** (lab only) | Client side: turns a server's tools, resources and prompts into 🟦LangChain objects | E6 | Lab only |
 | **🟦LangGraph** (+ Postgres 🟪checkpointer) | Models the agent steps as a graph, pausable for 🟪human approval | 3.2 | In use |
 | **🟪Hybrid search + 🟪reranker** (Qdrant, 🟦FastEmbed) | Combines keyword and meaning search, then re-orders results | 4.1 | In use (hybrid; reranker optional, off by default) |
 | **🟦Docling** (light `docling-slim`) + `pypdfium2` | Reads Word and spreadsheets (Docling) and PDFs (`pypdfium2`), keeping page and sheet for citations | 4.2 | In use |

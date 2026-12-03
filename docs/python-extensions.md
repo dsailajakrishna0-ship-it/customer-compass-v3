@@ -60,6 +60,12 @@ The server keeps a chat's history between requests, so a client sends only the n
 | --- | --- | --- |
 | E4.1 | An optional `conversationId` on the five chat routes, `POST/GET/DELETE /conversations`, a window of 20 messages and 16,000 characters, a 24-hour limit and a 1,000-conversation cap, Postgres tables (migration `0004`). [ADR 0036](adr/0036-conversation-memory.md), [guide](stages/E4-conversation-memory.md) | In review |
 
+## E6: MCP capabilities
+
+| Sub-stage | What | Status |
+| --- | --- | --- |
+| E6.1 to E6.5 | Resources and 🟪prompts on the 🟦MCP server, tools generated from the OpenAPI document (allowlist, reads only), a capability-listing client, 🟦LangChain MCP adapters in the comparison lab. [ADR 0046](adr/0046-tools-generated-from-openapi.md), [ADR 0047](adr/0047-mcp-resources-prompts-and-adapters.md), [guide](stages/E6-mcp-capabilities.md) | In review |
+
 | Route or setting | What it does |
 | --- | --- |
 | `POST /api/v1/conversations` | Makes a conversation; `201` with `conversationId`, `createdAt`, `lastUsedAt`, `expiresAt` |

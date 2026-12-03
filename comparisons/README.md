@@ -9,6 +9,8 @@ comparisons/
   tool-calling/
     withLangChain/        E5.1: @tool and create_agent (port 19101)
     withLangGraph/        E5.1: a StateGraph with ToolNode (port 19102)
+  mcp-client/
+    withLangGraph/        E6: langchain-mcp-adapters load an MCP server's tools, resources and prompts; a LangGraph agent calls the tools (library only, no server)
   rag-ingestion/
     withLangChain/        E5.2: TextLoader, RecursiveCharacterTextSplitter, Gemini embeddings, QdrantVectorStore (port 19111)
   rag-retrieval/

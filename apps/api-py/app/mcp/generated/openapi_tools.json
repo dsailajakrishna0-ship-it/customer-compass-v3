@@ -1,0 +1,77 @@
+{
+  "_generated": "Do not edit. Written by `just mcp-generate` from mcp_openapi_policy.yaml.",
+  "tools": [
+    {
+      "description": "Lists all companies with their deal/interaction counts, for the\ndashboard's company list view. Call this first to learn the company ids that get_company needs.",
+      "input_schema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list_companies",
+      "operation_id": "list_companies_api_v1_companies_get",
+      "parameters": [],
+      "path": "/api/v1/companies"
+    },
+    {
+      "description": "Returns a single company's profile plus its contacts/deals/interactions,\nfor the dashboard's company detail view. company_id is the number from list_companies, not the company name.",
+      "input_schema": {
+        "properties": {
+          "company_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "company_id"
+        ],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "get_company",
+      "operation_id": "get_company_api_v1_companies__company_id__get",
+      "parameters": [
+        {
+          "in": "path",
+          "name": "company_id"
+        }
+      ],
+      "path": "/api/v1/companies/{company_id}"
+    },
+    {
+      "description": "List Tasks Lists tasks that people confirmed; it never creates one.",
+      "input_schema": {
+        "properties": {
+          "company_id": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list_tasks",
+      "operation_id": "list_tasks_api_v1_tasks_get",
+      "parameters": [
+        {
+          "in": "query",
+          "name": "company_id"
+        }
+      ],
+      "path": "/api/v1/tasks"
+    },
+    {
+      "description": "Lists ingested documents with their chunk counts, for debugging retrieval. Only titles and chunk counts; use the search_documents tool for content.",
+      "input_schema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "method": "GET",
+      "name": "list_documents",
+      "operation_id": "list_documents_api_v1_documents_get",
+      "parameters": [],
+      "path": "/api/v1/documents"
+    }
+  ]
+}

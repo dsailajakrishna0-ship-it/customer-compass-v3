@@ -1,4 +1,4 @@
-"""The FastMCP tool server: the four CRM tools over streamable HTTP (MCP, Stage 2.2).
+"""The FastMCP server: the four CRM tools (MCP, Stage 2.2), plus two resources and two prompts (E6).
 
 Run as its own long-lived service: `python -m app.mcp.server` (the `mcp-fastmcp` container). The tool
 bodies live in app/mcp/tools.py and call the same CRM and retrieval code as the API. A second server
@@ -9,6 +9,13 @@ import asyncio
 
 from mcp.server.mcpserver import MCPServer
 
+from app.mcp.prompts import account_review_prompt, followup_draft_prompt
+from app.mcp.resources import (
+    COMPANIES_URI,
+    COMPANY_SUMMARY_URI,
+    companies_resource_text,
+    company_summary_resource_text,
+)
 from app.mcp.tools import (
     create_followup_task_tool,
     get_company_summary_tool,
@@ -47,6 +54,41 @@ async def create_followup_task(company_name: str, note: str, confirm: bool = Fal
     follow-up task for a company. Only pass confirm=true after the user has
     explicitly confirmed the proposed task in their latest message."""
     return await create_followup_task_tool(company_name, note, confirm)
+
+
+# Resources (E6): read-only data at a URI. The client reads them; the model does not call them.
+@server.resource(
+    COMPANIES_URI,
+    name="companies",
+    description="The companies in the CRM (id and name).",
+    mime_type="application/json",
+)
+async def companies_resource() -> str:
+    return await companies_resource_text()
+
+
+@server.resource(
+    COMPANY_SUMMARY_URI,
+    name="company_summary",
+    description="Verified CRM facts for one company: industry, relationship status, open deals.",
+    mime_type="application/json",
+)
+async def company_summary_resource(company_name: str) -> str:
+    return await company_summary_resource_text(company_name)
+
+
+# Prompts (E6): reusable templates the person picks. No model is called here.
+@server.prompt(name="account_review", description="Review one account using only tool results.")
+def account_review(company_name: str) -> str:
+    return account_review_prompt(company_name)
+
+
+@server.prompt(
+    name="followup_draft",
+    description="Draft a follow-up for a goal and propose (not create) a task.",
+)
+def followup_draft(company_name: str, goal: str) -> str:
+    return followup_draft_prompt(company_name, goal)
 
 
 def main() -> None:
