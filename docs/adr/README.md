@@ -58,3 +58,5 @@ What gets easier, what gets harder, what to re-check later.
 | [0027](0027-retrieval-manual-or-langchain.md) | Retrieval: our Qdrant query or LangChain's Qdrant vector store | Accepted (manual wins) |
 | [0028](0028-agent-manual-or-prebuilt.md) | The agent's evidence step: our fixed graph or a LangChain prebuilt agent | Accepted (manual wins) |
 | [0029](0029-knowledge-bases.md) | Knowledge bases: several corpora, each its own Qdrant collection (Python extension E1.1) | Accepted |
+| [0046](0046-tools-generated-from-openapi.md) | MCP tools generated from the OpenAPI document through an allowlist, reads only (Python extension E6.3) | Accepted |
+| [0047](0047-mcp-resources-prompts-and-adapters.md) | MCP resources and prompts; LangChain adapters stay client-side, in the lab (Python extension E6) | Accepted |

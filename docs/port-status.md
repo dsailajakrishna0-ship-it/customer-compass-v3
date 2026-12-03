@@ -35,5 +35,6 @@ Last updated at Stage 5.2 (in review), 2026-11-13. Java: J0 to J4 merged, J5 in 
 | 5.1 Tracing | Yes | No: the contract tests are unchanged; tracing is off by default and adds only optional settings | J5 or later | Planned |
 | 5.2 Judged evals | In review | No: evals only, nothing in the API changes. The runner reads the HTTP contract, so it can be pointed at the Java API | J6 or later | Planned |
 | 5.3 and later | No | Unknown | J6 to J8 | Planned |
+| E6 MCP capabilities (extension) | In review | No: `contracts/mcp-tools.json` and the 26 contract tests are unchanged; the main server gains two resources and two prompts, and the generated tools sit on a separate off-by-default server | Later follow-up (Spring AI `@McpResource`, `@McpPrompt`) | Not started |
 
 The contract is the 26 tests in `apps/api-py/tests/contract/`, [`api-reference.md`](api-reference.md) and `contracts/mcp-tools.json`.

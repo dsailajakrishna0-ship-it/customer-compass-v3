@@ -1,0 +1,23 @@
+# Which API operations the *generated* MCP server (app/mcp/openapi_server.py) may expose.
+#
+# Only operations listed here become tools; everything else in the API stays invisible to the model.
+# After editing this file run `just mcp-generate`; a test fails while app/mcp/generated/openapi_tools.json
+# is out of date (ADR 0046). Read operations (GET) only: the generator refuses to list a write, because
+# writes stay in the hand-written tools, behind the confirmation step and the audit log (ADR 0046).
+#
+#   operation_id            the operationId in the API's OpenAPI document (see /openapi.json)
+#   name                    the tool name the model sees (letters, digits, _ and -)
+#   additional_description  extra text added after the API's own description, to guide the model
+operations:
+  - operation_id: list_companies_api_v1_companies_get
+    name: list_companies
+    additional_description: "Call this first to learn the company ids that get_company needs."
+  - operation_id: get_company_api_v1_companies__company_id__get
+    name: get_company
+    additional_description: "company_id is the number from list_companies, not the company name."
+  - operation_id: list_tasks_api_v1_tasks_get
+    name: list_tasks
+    additional_description: "Lists tasks that people confirmed; it never creates one."
+  - operation_id: list_documents_api_v1_documents_get
+    name: list_documents
+    additional_description: "Only titles and chunk counts; use the search_documents tool for content."

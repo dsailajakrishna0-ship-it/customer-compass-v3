@@ -159,6 +159,22 @@ mcp-contract url:
 mcp-call url tool='' args='{}':
     uv run --project {{api}} python contracts/call_tool.py "{{url}}" "{{tool}}" '{{args}}'
 
+# list what an MCP server offers (tools, resources, prompts); optionally read a resource: `just mcp-capabilities http://localhost:8002/mcp crm://companies` (E6)
+mcp-capabilities url uri='':
+    uv run --project {{api}} python contracts/list_capabilities.py "{{url}}" {{uri}}
+
+# regenerate the MCP tools from the API's OpenAPI document and the allowlist in apps/api-py/mcp_openapi_policy.yaml (E6, ADR 0046)
+mcp-generate:
+    cd {{api}} && uv run python -m app.mcp.openapi_gen
+
+# fail if the generated MCP tools are out of date (the API tests run the same check)
+mcp-generate-check:
+    cd {{api}} && uv run python -m app.mcp.openapi_gen --check
+
+# run the second MCP server, whose tools are generated; needs the API up (MCP_OPENAPI_API_URL, default http://127.0.0.1:8000), port 8004 (E6)
+mcp-openapi-server:
+    cd {{api}} && uv run python -m app.mcp.openapi_server
+
 # on a PR branch: report (or with --apply, resolve) merge conflicts that need no decision; see docs/adr/0013-conflict-bot.md
 resolve-conflicts *args:
     python3 scripts/resolve_conflicts.py {{args}}

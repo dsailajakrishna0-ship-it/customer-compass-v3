@@ -178,6 +178,10 @@ class Settings(BaseSettings):
     mcp_server_host: str = "127.0.0.1"
     mcp_server_port: int = 8002
     mcp_allowed_hosts: str = "localhost:*,127.0.0.1:*,mcp-fastmcp:*"
+    # E6: the second, off-by-default server whose tools are generated from the API's OpenAPI document
+    # (app/mcp/openapi_server.py): its port, and where the API it calls listens
+    mcp_openapi_server_port: int = 8004
+    mcp_openapi_api_url: str = "http://127.0.0.1:8000"
 
     # Stage 5.1 tracing (see app/tracing.py and ADR 0022). Off by default: nothing is exported, nothing
     # changes, and no tracing service is needed. When on, every request becomes a trace sent over OTLP.

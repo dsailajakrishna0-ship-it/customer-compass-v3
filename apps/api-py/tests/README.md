@@ -52,8 +52,10 @@ limits (set through the `AGENT_*` environment variables), the tool code. **The p
 | `test_chat_router.py` | other | Chat |
 | `test_chat_tools.py` | other | Chat and tools |
 | `test_tool_schemas.py` | other | Chat and tools |
+| `test_mcp_capabilities.py` | other | Chat and tools |
 | `test_mcp_contract.py` | other | Chat and tools |
 | `test_mcp_http.py` | other | Chat and tools |
+| `test_mcp_openapi.py` | other | Chat and tools |
 | `test_mcp_registry.py` | other | Chat and tools |
 | `test_mcp_tools.py` | other | Chat and tools |
 | `test_documents_search.py` | other | Chat and tools |
