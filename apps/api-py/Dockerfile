@@ -2,10 +2,11 @@
 FROM python:3.12-slim
 
 # Pull in the Debian security fixes for zlib1g (CVE-2026-76844, CVE-2026-85091) and libzstd1
-# (CVE-2026-124851) that the base image does not have yet. Remove this layer once the
-# python:3.12-slim tag ships the fixed packages.
+# (CVE-2026-124851), and for openssl, libssl3t64 and openssl-provider-legacy (CVE-2026-107494,
+# CVE-2026-124709; fixed in 3.5.10-1~deb13u1) that the base image does not have yet. Remove this
+# layer once the python:3.12-slim tag ships the fixed packages.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
+    && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 openssl libssl3t64 openssl-provider-legacy \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv (fast Python package manager) — see
