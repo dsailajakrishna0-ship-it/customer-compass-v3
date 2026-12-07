@@ -45,10 +45,10 @@ dev = [
 
 [tool.uv]
 package = false
-# litellm declares filelock<4.0, but every fix for the 13 filelock advisories is in 4.x (pip-audit).
+# litellm declares filelock<4.0, but every fix for the filelock advisories is in 4.x (4.3.0 or later) (pip-audit).
 # We only reach filelock through huggingface-hub's download cache and litellm's proxy CLI, neither of
 # which we run, so the override is low risk. Remove it once litellm raises its cap (see ADR 0009).
-override-dependencies = ["filelock>=4.2.1"]
+override-dependencies = ["filelock>=4.3.0"]
 
 [tool.ruff]
 line-length = 100
@@ -76,6 +76,7 @@ filterwarnings = ["ignore:.*ReadOnly.*qualifier:UserWarning"]
 markers = [
     "network: the test really needs the internet (every other test may only use localhost)",
     "frameworks: tests of the framework side of a manual-versus-framework seam (Stage 5.5); they skip unless evals/requirements-frameworks.txt is installed",
+    "graph_rag: tests of the optional Graph RAG layer that need evals/requirements-graph-rag.txt (they skip without it); the ones that need a real Neo4j also skip unless GRAPH_TEST_NEO4J_URI is set",
     "contract: an API-contract test (tests/contract): it must keep passing unchanged through the LangGraph port",
 ]
 

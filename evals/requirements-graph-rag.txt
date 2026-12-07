@@ -1,0 +1,13 @@
+# Graph RAG (stage E7, ADR 0049): the framework packages for the optional Neo4j knowledge-graph layer, pinned. Kept OUT of
+# apps/api-py/uv.lock on purpose (same reason as requirements-frameworks.txt): the default install and the default
+# behaviour (`GRAPH_RAG=off`) must not depend on them. Layer them on the API environment with
+# `uv run --project apps/api-py --with-requirements evals/requirements-graph-rag.txt ...` (the `just` recipes do this).
+#
+# langchain-neo4j       the Neo4j partner package: `Neo4jGraph` (store and query), https://pypi.org/project/langchain-neo4j/
+# langchain-experimental  `LLMGraphTransformer` (text -> nodes and relationships). It lives in the "experimental" package,
+#                       https://pypi.org/project/langchain-experimental/ : its API may change between versions, hence the pin.
+# langchain-openai      `ChatOpenAI`, pointed at OpenRouter (an OpenAI-compatible endpoint), for the extraction model
+langchain-neo4j==0.11.0
+langchain-experimental==0.4.2
+langchain-openai==1.8.7
+neo4j==6.4.1

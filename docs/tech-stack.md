@@ -382,10 +382,11 @@ The tables above show the stack stage by stage, with its history. This section i
 | **🟪LLM** access | 🟦LiteLLM gateway with an ordered fallback chain (retries, cool-down) over free 🟩OpenRouter models; a live model dropdown in the UI | In use |
 | **🟪Embeddings** | Google `gemini-embedding-001` (default); 🟦FastEmbed open model as an optional extra, kept for comparison | In use |
 | **🟪Vector search** | 🟩Qdrant with 🟪hybrid search (dense plus 🟪BM25 keyword vectors, merged by 🟪reciprocal rank fusion) | In use |
+| **🟪Graph RAG** | 🟦LangChain `LLMGraphTransformer` and `Neo4jGraph` (`langchain-neo4j`) with 🟩Neo4j (compose profile `graph`); the question flow is a 🟦LangGraph graph; one fixed read-only 🟦Cypher query | Optional, off by default (E7) |
 | **🟪Reranker** | A hosted reranker | Optional, off by default |
 | **Ingestion** | 🟦Docling (`docling-slim`: Word and Excel) and `pypdfium2` (PDF), keeping page and sheet for citations | In use |
 | **🟪Tool calling** | 🟦MCP Python SDK with FastMCP over HTTP; native tool calling from Pydantic schemas; a confirmation gate and an audit log protect writes | In use |
-| **🟪Agents** | 🟦LangGraph with a Postgres 🟪checkpointer and a pause for 🟪human approval; a supervisor with specialist agents; multi-source routing as a graph | In use |
+| **🟪Agents** | LangGraph with a Postgres 🟪checkpointer and a pause for 🟪human approval; a supervisor with specialist agents; multi-source routing as a graph | In use |
 | **🟪Guardrails** | Our own rule-based 🟪prompt-injection guard, delimited untrusted context, an output-side guard and a Postgres security audit log; an optional LLM-classifier mode (🟧Llama Guard pattern) | In use |
 | **Observability** | OpenTelemetry; an optional self-hosted 🟦Langfuse | Optional |
 | **Evals** | 🟦promptfoo; our own evaluation runner (🟪recall@k, 🟪MRR, tool choice, agent outcome); an optional 🟦DeepEval with a pinned 🟪judge model | In use |

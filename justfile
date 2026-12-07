@@ -138,6 +138,31 @@ eval-multi-check:
 eval-multi-record:
     python3 evals/knowledge-bases/compare_strategies.py --record
 
+# E7: start Neo4j for Graph RAG (the `graph` compose profile; not part of `just up`)
+up-graph:
+    docker compose --profile graph up -d --wait neo4j
+
+# E7: read the sample documents into the Neo4j graph (needs Neo4j up, OPENROUTER_API_KEY in your shell and the optional packages; replaces the graph, so re-running never duplicates)
+graph-ingest:
+    cd {{api}} && uv run --with-requirements ../../evals/requirements-graph-rag.txt python -m app.graphrag.ingest
+
+# E7: run the API on this machine with the Graph RAG packages and GRAPH_RAG=on (the API image does not ship them; stop the api-py container first: `docker compose stop api-py`)
+api-graph:
+    cd {{api}} && GRAPH_RAG=on uv run --with-requirements ../../evals/requirements-graph-rag.txt uvicorn app.main:app --host 127.0.0.1 --port 8001
+
+# E7: the Graph RAG tests that need the optional packages (a fake model and a fake graph; no Neo4j, no key)
+test-graph-rag: db migrate
+    cd {{api}} && uv run --with-requirements ../../evals/requirements-graph-rag.txt python -m pytest -q -m graph_rag
+
+# E7: the same, plus the test that runs against a real Neo4j: it starts a scratch container on port 27687 and removes it afterwards
+test-graph-neo4j: db migrate
+    #!/usr/bin/env bash
+    set -euo pipefail
+    docker run -d --rm --name cc-graph-test-neo4j -p 127.0.0.1:27687:7687 -e NEO4J_AUTH=neo4j/graph_test_password -e 'NEO4J_PLUGINS=["apoc"]' neo4j:5.26.34-community >/dev/null
+    trap 'docker stop cc-graph-test-neo4j >/dev/null' EXIT
+    until docker exec cc-graph-test-neo4j cypher-shell -u neo4j -p graph_test_password 'RETURN apoc.version()' >/dev/null 2>&1; do sleep 3; done
+    cd {{api}} && GRAPH_TEST_NEO4J_URI=bolt://localhost:27687 GRAPH_TEST_NEO4J_PASSWORD=graph_test_password uv run --with-requirements ../../evals/requirements-graph-rag.txt python -m pytest -q -m graph_rag
+
 # Stage 5.5: the framework side's own tests plus the whole API-contract suite run against AGENT_IMPL=frameworks (the framework packages are layered on; the default install never needs them)
 test-frameworks: db migrate
     cd {{api}} && uv run --with-requirements ../../evals/requirements-frameworks.txt pytest -q -m frameworks

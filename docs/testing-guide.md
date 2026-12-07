@@ -859,6 +859,16 @@ also logs `vector_search strategy=...` in the API logs.
 
 **What to notice:** every count replays exactly; only the latency rows depend on the recording run.
 
+## Extension E7: Graph RAG (Python)
+
+| # | Do | Expect | What it shows |
+| --- | --- | --- | --- |
+| 1 | `cd apps/api-py && uv run pytest -q tests/test_graph_rag.py` | `17 passed, 4 skipped`; no key, no network, no Neo4j | The route is off by default (409), the flow numbers chunks then relations, relation text is untrusted, a broken graph fails open and leaks nothing, the query is read-only |
+| 2 | `just test-graph-rag` | 3 tests pass and 1 skips (the real-Neo4j one) | The extraction keeps only the allowed schema and ingestion clears the old graph only after every chunk was read |
+| 3 | `just test-graph-neo4j` (needs Docker; starts and removes a scratch Neo4j on port 27687) | 4 passed | A real Neo4j stores the same graph twice with no duplicates, and 1 and 2 hops return different relations |
+| 4 | `curl -s -X POST localhost:8001/api/v1/chat/graph -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}'` | `409` with "Graph RAG is off..." | Nothing changes for anyone who does not turn it on |
+| 5 | With a key, Neo4j and the optional packages: the commands in [the E7 guide](stages/E7-graph-rag.md#how-to-try-this-pr) | `graph.facts` lists relations; stopping Neo4j gives `graph.status: "unavailable"` and an answer from the chunks | The real thing; not run by the author |
+
 ## 5. Related docs
 
 | Doc | For |

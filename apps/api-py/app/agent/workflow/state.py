@@ -69,3 +69,20 @@ class MultiState(TypedDict, total=False):
     # the result
     message: str
     guardrail: dict
+
+
+class GraphChatState(TypedDict, total=False):
+    """Everything the Graph RAG chat graph (`POST /chat/graph`, E7) remembers between nodes. Plain data only."""
+
+    model: str | None
+    question: str  # the original text: retrieval uses it
+    messages: list[dict]  # earlier turns, then the guarded question: what a model may see
+    question_finding: dict  # {neutralized_text, matched_patterns, matched_snippets}
+    found: list[dict]  # the best chunks from Qdrant, as RetrievedChunk fields
+    facts: list[dict]  # relations around what those chunks mention: GraphFact fields
+    graph: dict  # what the graph step did: {"status": ok | empty | unavailable | skipped, "hops", "reason"}
+    findings: list[dict]  # guard findings on chunk and graph text: {"location", ...}
+    model_calls: int
+    usage: dict | None
+    message: str
+    guardrail: dict

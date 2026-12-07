@@ -16,7 +16,12 @@ import pytest
 
 from app.agent.agents.common import AgentRole
 from app.agent.workflow import graphs, runs
-from app.agent.workflow.graphs import account_review_graph, multi_chat_graph, supervised_graph
+from app.agent.workflow.graphs import (
+    account_review_graph,
+    graph_chat_graph,
+    multi_chat_graph,
+    supervised_graph,
+)
 
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9_]*$")
 HELPER_FILES = {"__init__", "common", "helpers", "markers", "rules"}  # not nodes, agents or graphs
@@ -55,6 +60,7 @@ PERSISTED_NAMES = {
         "force_final",
         "finish",
     },
+    "graph_chat": {"guard", "retrieve", "expand", "answer"},
 }
 # The multi-source chat agents call the gateway directly, so their roles are not in `AgentRole`.
 CHAT_AGENTS = {"router", "responder", "knowledge"}
@@ -66,6 +72,7 @@ def graph_registries() -> dict[str, dict]:
         "approval": account_review_graph.APPROVAL_NODES,
         "supervised": supervised_graph.NODES,
         "multi_chat": multi_chat_graph.NODES,
+        "graph_chat": graph_chat_graph.NODES,
     }
     try:  # the prebuilt-agent side needs the optional LangChain packages
         from app.frameworks import langchain_agent
@@ -92,7 +99,7 @@ def modules_in(package_name: str) -> list:
 def node_modules() -> list:
     """Every module under `app/agent/workflow/nodes/<graph>/` that is meant to hold one node."""
     modules = []
-    for graph in ("account_review", "supervised", "multi_chat"):
+    for graph in ("account_review", "supervised", "multi_chat", "graph_chat"):
         modules += modules_in(f"app.agent.workflow.nodes.{graph}")
     return modules
 

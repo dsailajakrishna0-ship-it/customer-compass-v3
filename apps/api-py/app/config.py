@@ -112,6 +112,23 @@ class Settings(BaseSettings):
     agentic_retrieval: Literal["off", "on"] = "off"
     agentic_model: str | None = None  # None: the default chat model checks the passages
 
+    # E7: optional Graph RAG layer (ADR 0049). Off by default: nothing changes and no Neo4j is needed. On, the
+    # graph chat route (`POST /chat/graph`) expands the best chunks with the relations stored in Neo4j.
+    # It needs the optional packages in evals/requirements-graph-rag.txt and a Neo4j with the APOC plugin
+    # (`docker compose --profile graph up -d neo4j`).
+    graph_rag: Literal["off", "on"] = "off"
+    neo4j_uri: str = "bolt://localhost:7687"
+    neo4j_user: str = "neo4j"
+    neo4j_password: SecretStr = SecretStr(
+        "customer_compass_dev"
+    )  # the compose default; set your own
+    neo4j_database: str = "neo4j"
+    graph_hops: int = Field(
+        default=1, ge=1, le=2
+    )  # how far from the entities of the best chunks to look
+    graph_max_facts: int = Field(default=20, ge=1, le=100)  # most relations handed to the answer
+    graph_extract_model: str | None = None  # None: the default chat model reads the documents
+
     # Stage 5.5: one setting per seam, default "manual". The framework side needs the optional
     # install in evals/requirements-frameworks.txt; the gateway and the confirm gate stay manual.
     chunker_impl: ImplName = "manual"  # how a document segment is cut into chunks (ADR 0026)
