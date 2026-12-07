@@ -306,7 +306,7 @@ services:
 
   langfuse-clickhouse:
     profiles: ["observability"]
-    image: docker.io/clickhouse/clickhouse-server:26.11.4.11
+    image: docker.io/clickhouse/clickhouse-server:26.11.10.7
     restart: unless-stopped
     user: "101:101"
     environment:
