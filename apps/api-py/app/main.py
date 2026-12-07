@@ -31,6 +31,7 @@ from app.routes.companies import router as companies_router
 from app.routes.conversations import router as conversations_router
 from app.routes.documents import router as documents_router
 from app.routes.graph_chat import router as graph_chat_router
+from app.routes.image_chat import router as image_chat_router
 from app.routes.knowledge_bases import router as knowledge_bases_router
 from app.routes.llm import router as llm_router
 from app.routes.mcp import router as mcp_router
@@ -90,6 +91,7 @@ app.include_router(knowledge_bases_router, prefix="/api/v1")
 app.include_router(chat_router, prefix="/api/v1")
 app.include_router(multi_chat_router, prefix="/api/v1")
 app.include_router(graph_chat_router, prefix="/api/v1")
+app.include_router(image_chat_router, prefix="/api/v1")
 app.include_router(conversations_router, prefix="/api/v1")
 app.include_router(llm_router, prefix="/api/v1")
 app.include_router(companies_router, prefix="/api/v1")

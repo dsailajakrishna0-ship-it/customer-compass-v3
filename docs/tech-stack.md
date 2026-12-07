@@ -383,6 +383,7 @@ The tables above show the stack stage by stage, with its history. This section i
 | **🟪Embeddings** | Google `gemini-embedding-001` (default); 🟦FastEmbed open model as an optional extra, kept for comparison | In use |
 | **🟪Vector search** | 🟩Qdrant with 🟪hybrid search (dense plus 🟪BM25 keyword vectors, merged by 🟪reciprocal rank fusion) | In use |
 | **🟪Graph RAG** | 🟦LangChain `LLMGraphTransformer` and `Neo4jGraph` (`langchain-neo4j`) with 🟩Neo4j (compose profile `graph`); the question flow is a 🟦LangGraph graph; one fixed read-only 🟦Cypher query | Optional, off by default (E7) |
+| **🟪Multimodal RAG** | LangChain `ChatOpenAI` (`langchain-openai`) sends a picture to a 🟪vision model with `.with_fallbacks` over a `models.yaml` chain; the 🟪captions use the existing chunker, embeddings and Qdrant (a collection of its own); the question flow is a LangGraph graph | Optional, off by default (E8) |
 | **🟪Reranker** | A hosted reranker | Optional, off by default |
 | **Ingestion** | 🟦Docling (`docling-slim`: Word and Excel) and `pypdfium2` (PDF), keeping page and sheet for citations | In use |
 | **🟪Tool calling** | 🟦MCP Python SDK with FastMCP over HTTP; native tool calling from Pydantic schemas; a confirmation gate and an audit log protect writes | In use |

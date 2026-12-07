@@ -10,7 +10,7 @@
 
 Until now the application searched **one** pile of documents: the CRM's emails, notes, tickets and contracts. A real assistant often has to look in more than one place: the CRM, and also a product handbook, a policy library, another business's manual. That is **🟪multi-source RAG**. It has two halves: holding several corpora so they do not disturb each other (this guide, E1.1), and deciding **where to look** for a given question (E1.2).
 
-**Not the same as multimodal 🟪RAG.** Multimodal RAG is *one* index that holds many kinds of content (text, images, video). Multi-source RAG is *several* indexes. Each of them can be multimodal.
+**Not the same as 🟪multimodal RAG.** Multimodal RAG is *one* index that holds many kinds of content (text, images, video). Multi-source RAG is *several* indexes. Each of them can be multimodal.
 
 | Library idea | Project idea | In the code |
 | --- | --- | --- |

@@ -40,6 +40,7 @@ An idea or method used when building with language models.
 | 🟪 **HNSW** | An index that makes nearest-neighbour search fast on large collections by giving up a little exactness. | V2 seed |  |
 | 🟪 **Human in the loop** | A person must approve a risky step, such as creating a task, before it happens. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/10-agentic-assistant.md) |
 | 🟪 **Hybrid search** | Combining meaning-based search (embeddings) with keyword search, which often finds more of the right documents than either alone. | sub-stage 4.1 |  |
+| 🟪 **Image caption** | A text description of a picture, written by a vision model. It is what gets chunked, embedded and searched, because the search index holds text and vectors, not pixels. | E8 |  |
 | 🟪 **Inference** | Running a trained model to get an answer, as opposed to training it. | V2 seed |  |
 | 🟪 **Jailbreak** | A prompt written to push a model past its safety rules. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
 | 🟪 **Knowledge base** | A named collection of documents that is indexed and searched on its own. A system can hold several (for example the CRM's documents and another business's handbook) and choose where to look. | E1.1 |  |
@@ -50,6 +51,7 @@ An idea or method used when building with language models.
 | 🟪 **MCP adapters** | A LangChain package that connects to an MCP server and turns its tools, resources and prompts into LangChain objects (client side only). | E6 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **MRR** | Mean reciprocal rank: how high the first correct result sits (rank 1 scores 1, rank 2 scores 0.5), averaged over all questions. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
 | 🟪 **Multi-source RAG** | RAG over more than one knowledge base, with a decision about which to search (a router, all of them, or the model's own choice) and a way to merge the results. | E1.1 |  |
+| 🟪 **Multimodal RAG** | A RAG variant whose sources are not only text but also pictures (charts, diagrams, screenshots, scanned pages). Here a vision model describes each picture once, the description is searched like any chunk, and the best pictures are looked at again with the question. | E8 |  |
 | 🟪 **Open-weights model** | A model whose trained numbers are published, so you can run it yourself. | V2 seed |  |
 | 🟪 **OpenAI-compatible API** | An API shaped like OpenAI's chat API, which many providers copy, so one client can talk to all of them. | V2 seed |  |
 | 🟪 **PII** | Personally identifiable information: data that identifies a person, such as a name or email address. | sub-stage 5.3 |  |
@@ -77,6 +79,7 @@ An idea or method used when building with language models.
 | 🟪 **Vector database** | A database built to store embeddings and quickly find the nearest ones. Qdrant is ours. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Vector search** | Finding the stored texts whose embeddings are closest to the question's embedding. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Vector store** | A framework's wrapper over a vector database, for adding and searching embeddings. | sub-stage 5.5 | [guide](code-walkthrough-langgraph-langchain.md) |
+| 🟪 **Vision model** | A language model that accepts an image together with text and answers about what the image shows. Not every model can: free-tier lists say which ones take image input. | E8 |  |
 
 ## 🟦 AI framework, library or tools
 

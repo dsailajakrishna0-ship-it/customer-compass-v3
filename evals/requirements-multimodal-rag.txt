@@ -1,0 +1,9 @@
+# Multimodal RAG (stage E8, ADR 0050): the framework package for the optional image layer, pinned. Kept OUT of
+# apps/api-py/uv.lock on purpose (same reason as requirements-graph-rag.txt): the default install and the default
+# behaviour (`MULTIMODAL_RAG=off`) must not depend on it. Layer it on the API environment with
+# `uv run --project apps/api-py --with-requirements evals/requirements-multimodal-rag.txt ...` (the `just` recipes do this).
+#
+# langchain-openai   `ChatOpenAI`, pointed at OpenRouter (an OpenAI-compatible endpoint): it sends a message with
+#                    text and image content blocks to a vision model, and `.with_fallbacks([...])` gives the model
+#                    chain, https://pypi.org/project/langchain-openai/
+langchain-openai==1.8.7

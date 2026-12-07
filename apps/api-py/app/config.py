@@ -129,6 +129,27 @@ class Settings(BaseSettings):
     graph_max_facts: int = Field(default=20, ge=1, le=100)  # most relations handed to the answer
     graph_extract_model: str | None = None  # None: the default chat model reads the documents
 
+    # E8: optional Multimodal RAG layer (ADR 0050). Off by default: nothing changes. On, the image chat route
+    # (`POST /chat/images`) also searches the captions of the sample images and lets a vision model look at the
+    # best images. It needs the optional package in evals/requirements-multimodal-rag.txt, a key for OpenRouter and
+    # `just image-ingest` (which captions the images and stores the captions in a Qdrant collection of their own).
+    multimodal_rag: Literal["off", "on"] = "off"
+    vision_model: str | None = None  # None: the first model of the `vision` chain in models.yaml
+    images_dir: Path | None = (
+        None  # None: sample-data/images of this repository (Docker: IMAGES_DIR)
+    )
+    image_max_bytes: int = Field(
+        default=5_000_000, ge=10_000, le=20_000_000
+    )  # a larger file is refused
+    image_max_pages: int = Field(default=5, ge=1, le=50)  # most pages read from one PDF
+    look_max_images: int = Field(
+        default=2, ge=1, le=4
+    )  # most images a vision model is shown per question
+    multimodal_look: Literal["off", "on"] = (
+        "on"  # "off": answer from the captions alone (no vision call at question time)
+    )
+    image_hits: int = Field(default=2, ge=1, le=8)  # most image captions searched for per question
+
     # Stage 5.5: one setting per seam, default "manual". The framework side needs the optional
     # install in evals/requirements-frameworks.txt; the gateway and the confirm gate stay manual.
     chunker_impl: ImplName = "manual"  # how a document segment is cut into chunks (ADR 0026)
@@ -268,8 +289,28 @@ class OpenRouterCatalog(BaseModel):
         return self
 
 
+class VisionCatalog(BaseModel):
+    """The models that can read an image (E8): the first is tried first, then the rest in order. Free models
+    rotate, so this chain is data in models.yaml, like the chat fallback chain."""
+
+    default: str
+    fallback_chain: list[str] = []
+
+    @model_validator(mode="after")
+    def _no_repeats(self) -> VisionCatalog:
+        chain = [self.default, *self.fallback_chain]
+        if len(set(chain)) != len(chain):
+            raise ValueError("the vision chain lists a model twice")
+        return self
+
+    @property
+    def chain(self) -> list[str]:
+        return [self.default, *self.fallback_chain]
+
+
 class ModelCatalog(BaseModel):
     openrouter: OpenRouterCatalog
+    vision: VisionCatalog | None = None
 
 
 @lru_cache
