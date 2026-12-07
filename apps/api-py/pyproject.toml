@@ -45,10 +45,10 @@ dev = [
 
 [tool.uv]
 package = false
-# litellm declares filelock<4.0, but every fix for the 13 filelock advisories is in 4.x (pip-audit).
+# litellm declares filelock<4.0, but every fix for the filelock advisories is in 4.x (4.3.0 or later) (pip-audit).
 # We only reach filelock through huggingface-hub's download cache and litellm's proxy CLI, neither of
 # which we run, so the override is low risk. Remove it once litellm raises its cap (see ADR 0009).
-override-dependencies = ["filelock>=4.2.1"]
+override-dependencies = ["filelock>=4.3.0"]
 
 [tool.ruff]
 line-length = 100
