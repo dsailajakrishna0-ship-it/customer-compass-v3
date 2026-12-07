@@ -1,0 +1,7 @@
+flowchart LR
+  Q[question] --> S[search]
+  S --> G{"relevance check<br/>do the passages help?"}
+  G -->|yes| A[answer]
+  G -->|no, once| W[rewrite the query]
+  W --> S
+  A --> V["grounding check<br/>claims without a source<br/>are reported"]

@@ -26,7 +26,9 @@ An idea or method used when building with language models.
 | 🟪 **Chat model** | The shape LangChain expects from a model; an adapter lets our own gateway fill that shape. | sub-stage 5.5 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Checkpointer** | Saves an agent's state so a paused run can resume later, even after a restart. | sub-stage 3.2 |  |
 | 🟪 **Chunking** | Cutting documents into small pieces so each piece can be embedded and retrieved on its own. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
+| 🟪 **Community summaries** | In the Microsoft-style Graph RAG, clusters of related things in the graph are summarised in advance by a model, and broad questions are answered from those summaries. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Conditional edge** | A graph arrow whose target is chosen by a small function that reads the state, such as 'approved: go to draft, otherwise go back to analyze'. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
+| 🟪 **Contextual retrieval** | At ingest a model writes one line of context for each chunk (which document and topic it came from), and that line is embedded with the chunk so the chunk is not orphaned. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Corrective RAG** | A RAG variant that grades the retrieved passages and, when they are weak, rewrites the query and searches again instead of answering from poor evidence. | sub-stage 5.4 |  |
 | 🟪 **Cosine similarity** | A score for how closely two embeddings point in the same direction; higher means more similar in meaning. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Embedding** | A list of numbers that captures the meaning of a text, so texts with similar meaning get similar numbers. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
@@ -40,6 +42,7 @@ An idea or method used when building with language models.
 | 🟪 **HNSW** | An index that makes nearest-neighbour search fast on large collections by giving up a little exactness. | V2 seed |  |
 | 🟪 **Human in the loop** | A person must approve a risky step, such as creating a task, before it happens. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/10-agentic-assistant.md) |
 | 🟪 **Hybrid search** | Combining meaning-based search (embeddings) with keyword search, which often finds more of the right documents than either alone. | sub-stage 4.1 |  |
+| 🟪 **HyDE** | Hypothetical document embeddings: a model writes a made-up answer to the question, and that text (which looks like the stored chunks) is embedded and searched instead of the question. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Image caption** | A text description of a picture, written by a vision model. It is what gets chunked, embedded and searched, because the search index holds text and vectors, not pixels. | E8 |  |
 | 🟪 **Inference** | Running a trained model to get an answer, as opposed to training it. | V2 seed |  |
 | 🟪 **Jailbreak** | A prompt written to push a model past its safety rules. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
@@ -48,12 +51,15 @@ An idea or method used when building with language models.
 | 🟪 **LLM** | Large language model: a program trained on huge amounts of text that predicts likely next words, which lets it answer questions and write text. | V2 seed | [V2 record](v2-baseline/part-1-foundations/02-first-llm-chat.md) |
 | 🟪 **LLM as judge** | Using a second model to grade another model's answers when code cannot score them. | V2 seed |  |
 | 🟪 **LLM gateway** | One front door for calling many model providers the same way, with fallback and retries. | sub-stage 1.2 |  |
+| 🟪 **Long context** | Putting a whole corpus into one very large prompt instead of retrieving pieces. Simple, but cost and delay grow with the prompt on every question. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **MCP adapters** | A LangChain package that connects to an MCP server and turns its tools, resources and prompts into LangChain objects (client side only). | E6 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **MRR** | Mean reciprocal rank: how high the first correct result sits (rank 1 scores 1, rank 2 scores 0.5), averaged over all questions. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
+| 🟪 **Multi-query retrieval** | A model writes several versions of the question, each is searched, and the result lists are merged by rank. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Multi-source RAG** | RAG over more than one knowledge base, with a decision about which to search (a router, all of them, or the model's own choice) and a way to merge the results. | E1.1 |  |
 | 🟪 **Multimodal RAG** | A RAG variant whose sources are not only text but also pictures (charts, diagrams, screenshots, scanned pages). Here a vision model describes each picture once, the description is searched like any chunk, and the best pictures are looked at again with the question. | E8 |  |
 | 🟪 **Open-weights model** | A model whose trained numbers are published, so you can run it yourself. | V2 seed |  |
 | 🟪 **OpenAI-compatible API** | An API shaped like OpenAI's chat API, which many providers copy, so one client can talk to all of them. | V2 seed |  |
+| 🟪 **Parent-document retrieval** | Search small chunks (they match well) but give the model the larger section each one came from (it reads well). | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **PII** | Personally identifiable information: data that identifies a person, such as a name or email address. | sub-stage 5.3 |  |
 | 🟪 **Prebuilt agent** | A ready-made agent loop from a framework: the model chooses which tools to call, the framework runs them and loops until the model answers without a tool call. | sub-stage 5.5 |  |
 | 🟪 **Prompt** | The text sent to a model: instructions plus the question. What you put in it strongly shapes the answer. | V2 seed | [V2 record](v2-baseline/part-1-foundations/02-first-llm-chat.md) |
@@ -67,12 +73,14 @@ An idea or method used when building with language models.
 | 🟪 **Relevance check** | A model reads the question and each retrieved passage and says which passages actually help answer it; the rest are dropped. | sub-stage 5.4 |  |
 | 🟪 **Reranker** | A second, more careful model that re-orders the first search results so the best ones come first. | sub-stage 4.1 |  |
 | 🟪 **Retrieval** | Finding the pieces of text most relevant to a question before the model answers. | V2 seed | [V2 record](v2-baseline/part-2-grounded-intelligence/05-realistic-crm-rag.md) |
+| 🟪 **Self-RAG** | A RAG method where the model is trained to decide when to retrieve and to critique its own retrieved passages and answer while it writes. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Sparse vector** | A vector with one number per word, mostly zeros: it records which words a text contains, for keyword search. The opposite of a dense embedding. | sub-stage 4.1 |  |
 | 🟪 **State graph** | An agent's steps drawn as boxes (nodes) and arrows (edges) around one shared record (the state); the framework runs it and saves the state. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Streaming** | Sending the model's answer word by word as it is produced, instead of waiting for the whole answer. Usually done with Server-Sent Events (SSE). | sub-stage 1.4 |  |
 | 🟪 **Structured output** | Making the model answer in a fixed shape (JSON that matches a schema) instead of free text, so code can use it safely. | sub-stage 2.1 |  |
 | 🟪 **System prompt** | Hidden instructions that set the model's role and rules before the user's message. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
 | 🟪 **Text splitter** | A tool that cuts a long text into chunks, preferring to cut at paragraph, line and word edges instead of at a fixed character count. | sub-stage 5.5 |  |
+| 🟪 **Text-to-SQL** | A model writes a database query from a question and the query is run. Powerful for counts and totals, but a model-written query can be steered, so it should be read-only. | E8 | [guide](concepts/rag-variants.md) |
 | 🟪 **Thread id** | The key a saved agent run is stored under, so the same id finds the same paused run. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |
 | 🟪 **Tool calling** | The model asks the app to run a function, for example looking up a company, then uses the result in its answer. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/09-tool-calling-mcp.md) |
 | 🟪 **Tool node** | A ready-made graph step that runs the tool calls a model asked for. This project writes that step by hand instead. | sub-stage 3.2 | [guide](code-walkthrough-langgraph-langchain.md) |

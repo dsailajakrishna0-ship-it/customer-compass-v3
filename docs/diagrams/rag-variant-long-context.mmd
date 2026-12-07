@@ -1,0 +1,6 @@
+flowchart LR
+  D[all the documents] --> P["one very large prompt"]
+  Q[question] --> P
+  P --> M[model reads everything]
+  M --> A[answer]
+  P -.-> C["cost and delay grow with<br/>the size of the prompt"]

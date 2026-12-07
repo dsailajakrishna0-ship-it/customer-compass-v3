@@ -1,0 +1,6 @@
+flowchart LR
+  Q[question] --> A{"model decides<br/>which tool to call"}
+  A -->|search_knowledge_base| KB[("a knowledge base<br/>CRM or docs")]
+  KB --> A
+  A -->|enough evidence| W[answer with<br/>numbered sources]
+  A -.->|step or time limit| L[stop and say so]
