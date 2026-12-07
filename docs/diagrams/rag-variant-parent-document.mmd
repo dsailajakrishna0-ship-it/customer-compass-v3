@@ -1,0 +1,6 @@
+flowchart LR
+  I["ingest: cut each document<br/>into big parents<br/>and small children"] --> ST[("search index holds<br/>the small children")]
+  Q[question] --> ST
+  ST --> H[best child matches]
+  H --> P["look up each child's<br/>parent section"]
+  P --> M[model reads<br/>the parents]

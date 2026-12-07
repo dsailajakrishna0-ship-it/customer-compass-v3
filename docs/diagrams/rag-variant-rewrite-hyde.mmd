@@ -1,0 +1,6 @@
+flowchart LR
+  Q[question] --> W["query rewrite:<br/>model rephrases the question"]
+  Q --> H["HyDE:<br/>model writes a<br/>made-up answer"]
+  W --> E[embed the new text]
+  H --> E
+  E --> S[("search<br/>the chunks")]

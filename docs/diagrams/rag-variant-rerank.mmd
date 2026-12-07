@@ -1,0 +1,5 @@
+flowchart LR
+  Q[question] --> S["search<br/>many candidates"]
+  S --> R["reranker reads the<br/>question with each chunk"]
+  R --> T[top few chunks<br/>in a new order]
+  T --> M[model writes<br/>the answer]

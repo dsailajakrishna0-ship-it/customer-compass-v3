@@ -232,6 +232,62 @@ terms:
     match: ["Multimodal RAG", "multimodal RAG", "multimodal retrieval"]
     meaning: "A RAG variant whose sources are not only text but also pictures (charts, diagrams, screenshots, scanned pages). Here a vision model describes each picture once, the description is searched like any chunk, and the best pictures are looked at again with the question."
     since: "E8"
+  - id: hyde
+    name: HyDE
+    category: concept
+    match: ["HyDE"]
+    meaning: "Hypothetical document embeddings: a model writes a made-up answer to the question, and that text (which looks like the stored chunks) is embedded and searched instead of the question."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: multi-query
+    name: Multi-query retrieval
+    category: concept
+    match: ["multi-query", "Multi-query"]
+    meaning: "A model writes several versions of the question, each is searched, and the result lists are merged by rank."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: parent-document
+    name: Parent-document retrieval
+    category: concept
+    match: ["parent-document", "Parent-document", "small-to-big"]
+    meaning: "Search small chunks (they match well) but give the model the larger section each one came from (it reads well)."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: contextual-retrieval
+    name: Contextual retrieval
+    category: concept
+    match: ["contextual retrieval", "Contextual retrieval"]
+    meaning: "At ingest a model writes one line of context for each chunk (which document and topic it came from), and that line is embedded with the chunk so the chunk is not orphaned."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: self-rag
+    name: Self-RAG
+    category: concept
+    match: ["Self-RAG"]
+    meaning: "A RAG method where the model is trained to decide when to retrieve and to critique its own retrieved passages and answer while it writes."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: text-to-sql
+    name: Text-to-SQL
+    category: concept
+    match: ["text-to-SQL", "Text-to-SQL"]
+    meaning: "A model writes a database query from a question and the query is run. Powerful for counts and totals, but a model-written query can be steered, so it should be read-only."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: long-context
+    name: Long context
+    category: concept
+    match: ["long context", "long-context"]
+    meaning: "Putting a whole corpus into one very large prompt instead of retrieving pieces. Simple, but cost and delay grow with the prompt on every question."
+    since: "E8"
+    learn: concepts/rag-variants.md
+  - id: community-summary
+    name: Community summaries
+    category: concept
+    match: ["community summaries", "community-summary"]
+    meaning: "In the Microsoft-style Graph RAG, clusters of related things in the graph are summarised in advance by a model, and broad questions are answered from those summaries."
+    since: "E8"
+    learn: concepts/rag-variants.md
   - id: vision-model
     name: Vision model
     category: concept
