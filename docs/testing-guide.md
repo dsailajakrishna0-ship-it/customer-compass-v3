@@ -869,6 +869,15 @@ also logs `vector_search strategy=...` in the API logs.
 | 4 | `curl -s -X POST localhost:8001/api/v1/chat/graph -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}'` | `409` with "Graph RAG is off..." | Nothing changes for anyone who does not turn it on |
 | 5 | With a key, Neo4j and the optional packages: the commands in [the E7 guide](stages/E7-graph-rag.md#how-to-try-this-pr) | `graph.facts` lists relations; stopping Neo4j gives `graph.status: "unavailable"` and an answer from the chunks | The real thing; not run by the author |
 
+## Extension E8: Multimodal RAG (Python)
+
+| # | Do | Expect | What it shows |
+| --- | --- | --- | --- |
+| 1 | `cd apps/api-py && uv run pytest -q tests/test_multimodal_rag.py` | `44 passed, 1 skipped` without `langchain-openai`; no key, no network | The route is off by default (409), picture file rules, the model chain with fallbacks, ingestion replaces nothing on failure, captions and readings are untrusted, a broken image side fails open |
+| 2 | `just test-multimodal-rag` | the skipped test runs too (needs the optional package) | The real `ChatOpenAI` request carries the picture in the expected shape |
+| 3 | `curl -s -X POST localhost:8001/api/v1/chat/images -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"hi"}]}'` | `409` with "Multimodal RAG is off..." | Nothing changes for anyone who does not turn it on |
+| 4 | With a key and the optional package: the commands in [the E8 guide](stages/E8-multimodal-rag.md#how-to-try-this-pr) | `images.sources` lists the pictures with `readFromPicture: true`; the four known-answer questions | The real thing; not run by the author |
+
 ## 5. Related docs
 
 | Doc | For |

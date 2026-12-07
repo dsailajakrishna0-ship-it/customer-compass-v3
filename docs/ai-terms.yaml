@@ -226,6 +226,26 @@ terms:
     ignore_case: true
     meaning: "Having a model read text and list the things in it (people, companies, products) and how they relate, in a fixed format a program can store."
     since: "E7"
+  - id: multimodal-rag
+    name: Multimodal RAG
+    category: concept
+    match: ["Multimodal RAG", "multimodal RAG", "multimodal retrieval"]
+    meaning: "A RAG variant whose sources are not only text but also pictures (charts, diagrams, screenshots, scanned pages). Here a vision model describes each picture once, the description is searched like any chunk, and the best pictures are looked at again with the question."
+    since: "E8"
+  - id: vision-model
+    name: Vision model
+    category: concept
+    match: ["vision model", "vision models", "vision-capable model", "vision-capable models"]
+    ignore_case: true
+    meaning: "A language model that accepts an image together with text and answers about what the image shows. Not every model can: free-tier lists say which ones take image input."
+    since: "E8"
+  - id: image-caption
+    name: Image caption
+    category: concept
+    match: ["image caption", "image captions", "caption", "captions"]
+    ignore_case: true
+    meaning: "A text description of a picture, written by a vision model. It is what gets chunked, embedded and searched, because the search index holds text and vectors, not pixels."
+    since: "E8"
   - id: query-rewrite
     name: Query rewrite
     category: concept

@@ -86,3 +86,24 @@ class GraphChatState(TypedDict, total=False):
     usage: dict | None
     message: str
     guardrail: dict
+
+
+class ImageChatState(TypedDict, total=False):
+    """Everything the Multimodal RAG chat graph (`POST /chat/images`, E8) remembers between nodes. Plain data only."""
+
+    model: str | None
+    question: str  # the original text: retrieval uses it
+    messages: list[dict]  # earlier turns, then the guarded question: what a model may see
+    question_finding: dict  # {neutralized_text, matched_patterns, matched_snippets}
+    found: list[dict]  # the best document chunks from Qdrant, as RetrievedChunk fields
+    image_found: list[
+        dict
+    ]  # the best image-caption chunks from the image collection, as RetrievedChunk fields
+    images: dict  # what the image search did: {"status": ok | empty | unavailable, "reason"}
+    readings: list[dict]  # what a vision model read from the best images: {source_path, page, text}
+    look: dict  # what the look step did: {"status": ok | partial | skipped | unavailable, "images", "reason"}
+    findings: list[dict]  # guard findings on chunk, caption and reading text: {"location", ...}
+    model_calls: int
+    usage: dict | None
+    message: str
+    guardrail: dict

@@ -77,6 +77,7 @@ markers = [
     "network: the test really needs the internet (every other test may only use localhost)",
     "frameworks: tests of the framework side of a manual-versus-framework seam (Stage 5.5); they skip unless evals/requirements-frameworks.txt is installed",
     "graph_rag: tests of the optional Graph RAG layer that need evals/requirements-graph-rag.txt (they skip without it); the ones that need a real Neo4j also skip unless GRAPH_TEST_NEO4J_URI is set",
+    "multimodal_rag: tests of the optional Multimodal RAG layer that need evals/requirements-multimodal-rag.txt (they skip without it)",
     "contract: an API-contract test (tests/contract): it must keep passing unchanged through the LangGraph port",
 ]
 

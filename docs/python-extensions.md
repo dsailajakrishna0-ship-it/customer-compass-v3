@@ -8,7 +8,7 @@ From 2026-11-13 the Java and Python editions grow **separately**, so the notes s
 
 ## E1: multi-source RAG with routing
 
-Several 🟪knowledge bases (the CRM documents and, for example, a farm-supply handbook) and a model that searches across them. Different from multimodal 🟪RAG (one index holding many kinds of content). The Java edition did this first (its ADRs 0017 to 0019); the Python edition does the same three slices with its own idioms.
+Several 🟪knowledge bases (the CRM documents and, for example, a farm-supply handbook) and a model that searches across them. Different from 🟪multimodal RAG (one index holding many kinds of content). The Java edition did this first (its ADRs 0017 to 0019); the Python edition does the same three slices with its own idioms.
 
 | Slice | What | Status |
 | --- | --- | --- |
@@ -55,6 +55,22 @@ A coordinator model that decides, turn by turn, which specialist works next, wit
 | `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | Where Neo4j is (defaults: `bolt://localhost:7687`, `neo4j`, the compose development password, `neo4j`) |
 | `GRAPH_HOPS`, `GRAPH_MAX_FACTS` | How far from the things in the best chunks to look (1 or 2, default 1) and the most relations handed to the answer (default 20) |
 | `GRAPH_EXTRACT_MODEL` | The model that reads documents into the graph (the default 🟪chat model when unset) |
+
+## E8: Multimodal RAG
+
+| Sub-stage | What | Status |
+| --- | --- | --- |
+| E8 | An optional 🟪Multimodal RAG layer: a 🟪vision model writes a 🟪caption for each picture (`just image-ingest`, 🟦LangChain `ChatOpenAI` with `.with_fallbacks`), the captions are searched like 🟪chunks in a collection of their own, and `POST /chat/images` lets a vision model look again at the best pictures with the question, as one 🟦LangGraph graph. [ADR 0050](adr/0050-multimodal-rag-with-captions.md), [guide](stages/E8-multimodal-rag.md) | In review |
+
+| Route or setting | What it does |
+| --- | --- |
+| `POST /api/v1/chat/images` | The `/chat/rag` body. `409` with instructions while `MULTIMODAL_RAG=off`. The response is the 🟪RAG route's plus `images`: `search` and `look` (each with a `status`) and `sources` (each with a `number` that continues after the citations, its caption and `readFromPicture`) |
+| `MULTIMODAL_RAG` | `off` (default) or `on` |
+| `VISION_MODEL` | A vision model put first in the `vision` chain of `models.yaml` (the default chain is five free models, order provisional) |
+| `IMAGES_DIR` | Where the pictures are (default `sample-data/images`); the `look` step opens files only inside it |
+| `IMAGE_MAX_BYTES`, `IMAGE_MAX_PAGES` | The most bytes a file may have (5 MB) and the most pages read from one PDF (5) |
+| `LOOK_MAX_IMAGES`, `MULTIMODAL_LOOK` | How many pictures are looked at again per question (2) and `off` to answer from captions alone |
+| `IMAGE_HITS` | How many captions the search returns (2) |
 
 ## New routes and settings (E1.1 and E1.2)
 

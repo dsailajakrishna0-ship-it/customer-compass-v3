@@ -21,3 +21,15 @@ openrouter:
       name: "Google: Gemma 4 26B A4B  (free)"
     - id: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
       name: "NVIDIA: Nemotron 3 Nano Omni (free)"
+
+# E8 (multimodal RAG, ADR 0050): models that can READ AN IMAGE, used only by the optional image layer
+# (`MULTIMODAL_RAG=on`, `just image-ingest`). The first is tried first, then the rest in order when one fails (rate
+# limit, outage, a reply that is not usable). Every id below accepts image input in OpenRouter's live model list
+# (https://openrouter.ai/api/v1/models, input_modalities contains "image") on 2026-12-07. The order is PROVISIONAL:
+# it has not been ranked on our images yet (that needs a live OpenRouter key), and free models rotate.
+vision:
+  default: google/gemma-4-31b-it:free
+  fallback_chain:
+    - google/gemma-4-26b-a4b-it:free
+    - nvidia/nemotron-3.5-super-vl:free
+    - nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free

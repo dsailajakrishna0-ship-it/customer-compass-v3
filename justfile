@@ -163,6 +163,18 @@ test-graph-neo4j: db migrate
     until docker exec cc-graph-test-neo4j cypher-shell -u neo4j -p graph_test_password 'RETURN apoc.version()' >/dev/null 2>&1; do sleep 3; done
     cd {{api}} && GRAPH_TEST_NEO4J_URI=bolt://localhost:27687 GRAPH_TEST_NEO4J_PASSWORD=graph_test_password uv run --with-requirements ../../evals/requirements-graph-rag.txt python -m pytest -q -m graph_rag
 
+# E8: caption the sample images with a vision model and store the captions in Qdrant (needs Qdrant up, OPENROUTER_API_KEY and GOOGLE_API_KEY in your shell and the optional package; replaces the image index, so re-running never duplicates)
+image-ingest:
+    cd {{api}} && uv run --with-requirements ../../evals/requirements-multimodal-rag.txt python -m app.multimodal.ingest
+
+# E8: run the API on this machine with the Multimodal RAG package and MULTIMODAL_RAG=on (the API image does not ship it; stop the api-py container first: `docker compose stop api-py`)
+api-images:
+    cd {{api}} && MULTIMODAL_RAG=on uv run --with-requirements ../../evals/requirements-multimodal-rag.txt uvicorn app.main:app --host 127.0.0.1 --port 8001
+
+# E8: the Multimodal RAG tests that need the optional package (a scripted vision model and recorded Qdrant calls; no key, no network)
+test-multimodal-rag: db migrate
+    cd {{api}} && uv run --with-requirements ../../evals/requirements-multimodal-rag.txt python -m pytest -q -m multimodal_rag
+
 # Stage 5.5: the framework side's own tests plus the whole API-contract suite run against AGENT_IMPL=frameworks (the framework packages are layered on; the default install never needs them)
 test-frameworks: db migrate
     cd {{api}} && uv run --with-requirements ../../evals/requirements-frameworks.txt pytest -q -m frameworks

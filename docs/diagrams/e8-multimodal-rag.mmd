@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph ingest["Ingest, once: just image-ingest"]
+    direction LR
+    I[sample images<br/>PNG, JPEG, PDF pages] --> V["vision model<br/>writes a caption<br/>(ChatOpenAI + fallbacks)"]
+    V --> C[the same chunker<br/>and embeddings]
+    C --> Q[("Qdrant<br/>collection of its own:<br/>document_chunks_images")]
+  end
+  subgraph ask["Ask, each question: POST /chat/images"]
+    direction LR
+    U[question] --> G[guard]
+    G --> R["retrieve<br/>document chunks, unchanged,<br/>and the best captions"]
+    R --> L["look<br/>a vision model reads the best<br/>1 or 2 pictures with the question"]
+    L --> A["answer<br/>chunks 1 to n,<br/>then images n+1 on"]
+    R <-.-> Q2[("Qdrant<br/>captions written<br/>by the ingest")]
+    R -. no image found .-> A
+  end
+  ingest ~~~ ask
