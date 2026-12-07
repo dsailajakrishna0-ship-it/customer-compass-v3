@@ -7,8 +7,8 @@ Building with language models brings a lot of new words, mixed in with ordinary 
 | Marker | Meaning | Examples |
 | --- | --- | --- |
 | 🟪 | **AI concept or technique**. An idea or method used when building with language models. | LLM, Prompt, System prompt, Prompt injection, Jailbreak, Guardrails, ... |
-| 🟦 | **AI framework, library or tool**. Software you install or call to build, run or check AI features. | LangGraph, LangChain, LlamaIndex, LiteLLM, Docling, FastEmbed, ... |
-| 🟩 | **AI data store or service**. A database or hosted service that holds or serves AI data and models. | Qdrant, pgvector, OpenRouter, Ollama, Google AI Studio, Hugging Face, ... |
+| 🟦 | **AI framework, library or tool**. Software you install or call to build, run or check AI features. | LangGraph, LangChain, LLMGraphTransformer, Cypher, LlamaIndex, ... |
+| 🟩 | **AI data store or service**. A database or hosted service that holds or serves AI data and models. | Qdrant, Neo4j, pgvector, OpenRouter, Ollama, Google AI Studio, ... |
 | 🟧 | **AI model**. A trained model that generates text, makes embeddings or classifies input. | Qwen, gemini-embedding-001, Gemini, Gemma, Llama Guard, LFM, Nemotron, ... |
 
 Anything **without** a marker is ordinary software (databases, web frameworks, build and delivery tools). Those are listed at the end of this page.
@@ -30,8 +30,10 @@ An idea or method used when building with language models.
 | 🟪 **Corrective RAG** | A RAG variant that grades the retrieved passages and, when they are weak, rewrites the query and searches again instead of answering from poor evidence. | sub-stage 5.4 |  |
 | 🟪 **Cosine similarity** | A score for how closely two embeddings point in the same direction; higher means more similar in meaning. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
 | 🟪 **Embedding** | A list of numbers that captures the meaning of a text, so texts with similar meaning get similar numbers. | V2 seed | [V2 record](v2-baseline/part-1-foundations/03-basic-rag.md) |
+| 🟪 **Entity and relation extraction** | Having a model read text and list the things in it (people, companies, products) and how they relate, in a fixed format a program can store. | E7 |  |
 | 🟪 **Evals** | Repeatable tests for an AI system: fixed questions with known right answers, scored by code or by a judge model. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
 | 🟪 **Golden set** | The fixed test questions, each with a known right answer, used to measure the system. | sub-stage 0.7 | [stage guide](stages/00-foundation.md) |
+| 🟪 **Graph RAG** | A RAG variant that also keeps the relations between things (who works at which company, which issue affects which product) as a graph, and adds the relations around the best chunks to the answer's sources. It helps with questions that connect facts spread over several documents. | E7 |  |
 | 🟪 **Grounding check** | A model lists the claims in an answer that none of the sources support, so an answer that invents a number or name can be flagged. | sub-stage 5.4 |  |
 | 🟪 **Guardrails** | Checks around a model that block unsafe input or unsafe output. Ours start as simple rules. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
 | 🟪 **Hallucination** | A confident answer that the facts or documents do not support. | V2 seed |  |
@@ -41,6 +43,7 @@ An idea or method used when building with language models.
 | 🟪 **Inference** | Running a trained model to get an answer, as opposed to training it. | V2 seed |  |
 | 🟪 **Jailbreak** | A prompt written to push a model past its safety rules. | V2 seed | [V2 record](v2-baseline/part-3-trust-safety/08-prompt-injection-guardrails.md) |
 | 🟪 **Knowledge base** | A named collection of documents that is indexed and searched on its own. A system can hold several (for example the CRM's documents and another business's handbook) and choose where to look. | E1.1 |  |
+| 🟪 **Knowledge graph** | A store of facts as things (nodes) joined by named relations (edges), such as Maya Chen -WORKS_AT-> Acme Fabrication. | E7 |  |
 | 🟪 **LLM** | Large language model: a program trained on huge amounts of text that predicts likely next words, which lets it answer questions and write text. | V2 seed | [V2 record](v2-baseline/part-1-foundations/02-first-llm-chat.md) |
 | 🟪 **LLM as judge** | Using a second model to grade another model's answers when code cannot score them. | V2 seed |  |
 | 🟪 **LLM gateway** | One front door for calling many model providers the same way, with fallback and retries. | sub-stage 1.2 |  |
@@ -81,6 +84,7 @@ Software you install or call to build, run or check AI features.
 
 | Term | In plain words | Matters from | Read more |
 | --- | --- | --- | --- |
+| 🟦 **Cypher** | Neo4j's query language for graphs: you draw the pattern of things and relations you want, and it returns what matches. | E7 |  |
 | 🟦 **Docling** | Reads PDFs, Word files and spreadsheets and turns them into clean text for chunking. | sub-stage 4.2 |  |
 | 🟦 **FastEmbed** | Libraries that make embeddings on your own computer with open models, with no API key. | sub-stage 4.3 |  |
 | 🟦 **Guardrails AI** | An open-source Python framework of validators that check a model's output. | later |  |
@@ -89,6 +93,7 @@ Software you install or call to build, run or check AI features.
 | 🟦 **LangGraph** | A framework that models an agent's steps as a graph, with saved state and pauses for human approval. | sub-stage 3.2 |  |
 | 🟦 **LiteLLM** | One interface to many model providers, with fallback, retries and rate-limit handling. | sub-stage 1.2 |  |
 | 🟦 **LlamaIndex** | A toolkit focused on connecting models to your documents (retrieval and indexing). | sub-stage 4.1 |  |
+| 🟦 **LLMGraphTransformer** | A LangChain class that asks a chat model to read text into nodes and relationships, limited to the types you allow. It lives in the langchain-experimental package. | E7 |  |
 | 🟦 **MCP** | Model Context Protocol: an open standard for exposing tools to models. FastMCP is the Python library for building such a tool server. | V2 seed | [V2 record](v2-baseline/part-4-autonomy-protocols/09-tool-calling-mcp.md) |
 | 🟦 **NeMo Guardrails** | NVIDIA's open-source framework for rules around what a model may say or do. | sub-stage 5.3 |  |
 | 🟦 **Presidio** | Microsoft's open-source tool that finds and masks personal data in text. | sub-stage 5.3 |  |
@@ -106,6 +111,7 @@ A database or hosted service that holds or serves AI data and models.
 | 🟩 **Google AI Studio** | Google's service where you get a free key for Gemini models, including the embedding model we use. | V2 seed |  |
 | 🟩 **Groq** | A hosted inference service with a free tier, one of the providers V3 may fall back to. | sub-stage 1.2 |  |
 | 🟩 **Hugging Face** | The main hub for sharing open models and datasets. | sub-stage 4.3 |  |
+| 🟩 **Neo4j** | A graph database. Graph RAG uses it to store the things and relations read out of the documents and to look up the relations around them. | E7 |  |
 | 🟩 **Ollama** | Ran a small open model on your own computer. V3 removed it in sub-stage 1.3 (cloud only). | V2 seed | [V2 record](v2-baseline/part-1-foundations/02-first-llm-chat.md) |
 | 🟩 **OpenRouter** | A hosted gateway to many models, including free ones, behind one API key. | V2 seed | [V2 record](v2-baseline/part-2-grounded-intelligence/04-cloud-llm-provider.md) |
 | 🟩 **pgvector** | A Postgres extension that stores embeddings inside Postgres. V2 used it first, then moved to Qdrant. | V2 seed |  |

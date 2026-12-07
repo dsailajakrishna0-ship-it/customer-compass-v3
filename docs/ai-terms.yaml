@@ -206,6 +206,26 @@ terms:
     match: ["Corrective RAG", "corrective RAG", "Corrective retrieval", "corrective retrieval"]
     meaning: "A RAG variant that grades the retrieved passages and, when they are weak, rewrites the query and searches again instead of answering from poor evidence."
     since: "5.4"
+  - id: graph-rag
+    name: Graph RAG
+    category: concept
+    match: ["Graph RAG", "graph RAG", "GraphRAG"]
+    meaning: "A RAG variant that also keeps the relations between things (who works at which company, which issue affects which product) as a graph, and adds the relations around the best chunks to the answer's sources. It helps with questions that connect facts spread over several documents."
+    since: "E7"
+  - id: knowledge-graph
+    name: Knowledge graph
+    category: concept
+    match: ["knowledge graph", "knowledge graphs"]
+    ignore_case: true
+    meaning: "A store of facts as things (nodes) joined by named relations (edges), such as Maya Chen -WORKS_AT-> Acme Fabrication."
+    since: "E7"
+  - id: entity-extraction
+    name: Entity and relation extraction
+    category: concept
+    match: ["entity extraction", "relation extraction", "entities and relations"]
+    ignore_case: true
+    meaning: "Having a model read text and list the things in it (people, companies, products) and how they relate, in a fixed format a program can store."
+    since: "E7"
   - id: query-rewrite
     name: Query rewrite
     category: concept
@@ -465,6 +485,18 @@ terms:
     match: ["LangChain"]
     meaning: "A large toolkit of building blocks for model-based apps; LangGraph is built by the same team."
     since: Seed
+  - id: llm-graph-transformer
+    name: LLMGraphTransformer
+    category: tool
+    match: ["LLMGraphTransformer"]
+    meaning: "A LangChain class that asks a chat model to read text into nodes and relationships, limited to the types you allow. It lives in the langchain-experimental package."
+    since: "E7"
+  - id: cypher
+    name: Cypher
+    category: tool
+    match: ["Cypher"]
+    meaning: "Neo4j's query language for graphs: you draw the pattern of things and relations you want, and it returns what matches."
+    since: "E7"
   - id: llamaindex
     name: LlamaIndex
     category: tool
@@ -554,6 +586,12 @@ terms:
     meaning: "The vector database we run. It stores each chunk's embedding and finds the closest ones to a question."
     since: Seed
     learn: v2-baseline/part-1-foundations/03-basic-rag.md
+  - id: neo4j
+    name: Neo4j
+    category: service
+    match: ["Neo4j"]
+    meaning: "A graph database. Graph RAG uses it to store the things and relations read out of the documents and to look up the relations around them."
+    since: "E7"
   - id: pgvector
     name: pgvector
     category: service

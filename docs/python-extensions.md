@@ -42,6 +42,20 @@ A coordinator model that decides, turn by turn, which specialist works next, wit
 | `POST /api/v1/agent/supervise` | The request of `/agent/recommend` (`message`, optional `model`); the response is the recommend shape plus `supervisor` (`turns`, `modelDecisions`, `codeDecisions`). A follow-up request runs the task team; any other message runs the answer team and gets `status: "answered"` with `message`, `grounded` and `citations` (no task). A completed run waits at the same gate: `POST /agent/confirm` |
 | `SUPERVISOR_MAX_TURNS` | How often the supervisor may decide who works next (default 10); a run that hits it ends as `budget_exceeded` |
 
+## E7: Graph RAG
+
+| Sub-stage | What | Status |
+| --- | --- | --- |
+| E7 | An optional 🟪Graph RAG layer: 🟦`LLMGraphTransformer` reads the document 🟪chunks into a 🟩Neo4j 🟪knowledge graph (`just graph-ingest`), and `POST /chat/graph` answers from the best chunks plus the relations around them, as one 🟦LangGraph graph. [ADR 0049](adr/0049-graph-rag-on-neo4j.md), [guide](stages/E7-graph-rag.md) | In review |
+
+| Route or setting | What it does |
+| --- | --- |
+| `POST /api/v1/chat/graph` | The `/chat/rag` body. `409` with instructions while `GRAPH_RAG=off`. The response is the 🟪RAG route's plus `graph`: `status` (`ok`, `empty`, `unavailable`, `skipped`), `hops`, and `facts` (each with a `number` that continues after the citations) |
+| `GRAPH_RAG` | `off` (default) or `on` |
+| `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | Where Neo4j is (defaults: `bolt://localhost:7687`, `neo4j`, the compose development password, `neo4j`) |
+| `GRAPH_HOPS`, `GRAPH_MAX_FACTS` | How far from the things in the best chunks to look (1 or 2, default 1) and the most relations handed to the answer (default 20) |
+| `GRAPH_EXTRACT_MODEL` | The model that reads documents into the graph (the default 🟪chat model when unset) |
+
 ## New routes and settings (E1.1 and E1.2)
 
 | Route or setting | What it does |

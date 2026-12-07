@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph ingest["Ingest, once: just graph-ingest"]
+    direction LR
+    D[sample documents] --> C[the same chunks<br/>as Qdrant]
+    C --> X["LLMGraphTransformer<br/>reads each chunk into<br/>nodes and relations"]
+    X --> N[("Neo4j<br/>written through<br/>Neo4jGraph")]
+  end
+  subgraph ask["Ask, each question: POST /chat/graph"]
+    direction LR
+    Q[question] --> G[guard]
+    G --> R["retrieve<br/>Qdrant, unchanged"]
+    R --> E["expand<br/>one fixed read-only query"]
+    E --> A["answer<br/>chunks 1 to n,<br/>then relations n+1 on"]
+    E <-.-> N2[("Neo4j<br/>the graph written<br/>by the ingest")]
+    R -. no chunks .-> A
+  end
+  ingest ~~~ ask
