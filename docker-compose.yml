@@ -197,7 +197,7 @@ services:
   # ---------------------------------------------------------------------------------------------
   neo4j:
     profiles: ["graph"]
-    image: neo4j:5.26.34-community
+    image: neo4j:5.26.35-community
     container_name: customer-compass-v3-neo4j
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-customer_compass_dev}
