@@ -18,6 +18,8 @@ V3 starts fresh, seeded from [`customer-compass-v2`](https://github.com/dsailaja
 
 Details: [docs/architecture.md](docs/architecture.md). Technology choices: [docs/tech-stack.md](docs/tech-stack.md).
 
+Architecture documents (frozen specification, document plan, C4 views, sequences, state machines, data model): [docs/architecture/INDEX.md](docs/architecture/INDEX.md).
+
 ## Quick start
 
 Requires Docker, Node.js and [uv](https://docs.astral.sh/uv/).

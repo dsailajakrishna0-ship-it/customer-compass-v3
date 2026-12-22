@@ -1,0 +1,7 @@
+flowchart LR
+  Q[question] --> D["dense search<br/>by meaning"]
+  Q --> K["keyword search<br/>BM25 vectors"]
+  D --> F["merge by rank<br/>RRF, k = 60"]
+  K --> F
+  F --> C[best chunks]
+  C --> M[model writes<br/>the answer]
