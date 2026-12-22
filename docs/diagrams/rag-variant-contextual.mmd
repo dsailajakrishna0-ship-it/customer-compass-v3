@@ -1,0 +1,6 @@
+flowchart LR
+  C[chunk] --> X["model writes one line of<br/>context from the whole document"]
+  X --> J["context line plus chunk<br/>is what gets embedded"]
+  J --> I[("search index")]
+  Q[question] --> I
+  I --> A[better-matched chunks]

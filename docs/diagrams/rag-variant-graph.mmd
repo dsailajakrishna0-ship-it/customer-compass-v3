@@ -1,0 +1,7 @@
+flowchart LR
+  Q[question] --> R["Qdrant finds<br/>the best chunks"]
+  R --> E["entities in those chunks"]
+  E --> N[("Neo4j: fixed read-only<br/>query, 1 or 2 hops")]
+  N --> F[relations around them]
+  R --> M[model writes the answer]
+  F --> M
