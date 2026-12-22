@@ -37,6 +37,7 @@ One workflow, `.github/workflows/ci.yml`, with five jobs that run on every pull 
 
 - Every third-party action is pinned to a commit SHA with its version in a comment. Dependabot (`.github/dependabot.yml`) bumps actions, Python, npm and Docker weekly, grouped to keep PR count low.
 - Workflow permissions are read-only (`contents: read`).
+- Advisories that have no fixed release yet are ignored by id in the `pip-audit` step, with the reason and the removal condition written next to them in `ci.yml`, the same policy as the unfixed image findings. As of 2026-12-22 these are four orjson advisories (PYSEC-2026-4403 to 4406) and one pillow advisory (CVE-2026-137940); the repo-file Trivy scan reports the same orjson findings under CVE ids, so three of them are listed in `.trivyignore` with the same reason. Each id is removed once a fixed release exists and the lock file uses it.
 - `.github/CODEOWNERS`, issue templates and the PR template are added; the owner is the only reviewer.
 - After this PR merges, the five job names become required status checks on `main`.
 

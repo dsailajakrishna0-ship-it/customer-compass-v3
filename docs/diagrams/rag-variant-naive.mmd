@@ -1,0 +1,6 @@
+flowchart LR
+  Q[question] --> E[embed the question]
+  E --> S[("Qdrant<br/>nearest chunks")]
+  S --> P[prompt<br/>question plus chunks]
+  P --> M[model writes<br/>the answer]
+  M --> A[answer with<br/>numbered sources]

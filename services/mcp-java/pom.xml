@@ -19,6 +19,9 @@
   <properties>
     <java.version>21</java.version>
     <spring-ai.version>2.1.0</spring-ai.version>
+    <!-- Spring Boot 4.2.0 manages Tomcat 11.0.27 (CVE-2026-118028, fixed in 11.0.29).
+         Remove this once the Boot parent is 4.2.1 or newer (it manages 11.0.30). -->
+    <tomcat.version>11.0.30</tomcat.version>
   </properties>
 
   <dependencyManagement>

@@ -1,0 +1,6 @@
+flowchart LR
+  C[client sends a<br/>conversation id and a<br/>new message] --> L["server loads the<br/>last messages"]
+  L --> R[retrieval and prompt]
+  R --> M[model answers]
+  M --> S[("server stores both<br/>messages")]
+  S --> O[answer to the client]

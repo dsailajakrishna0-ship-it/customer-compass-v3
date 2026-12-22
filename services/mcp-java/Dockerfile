@@ -12,11 +12,13 @@ RUN mvn -q -B -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-# Pull the patched apt now: the base image lags behind Ubuntu security fixes (Trivy: CVE-2026-109518).
-# Remove this line once a rebuilt eclipse-temurin image carries apt 3.2.1ubuntu0.1 or newer.
+# The base image lags behind Ubuntu security fixes (Trivy: CVE-2026-109518, libc-bin, login.defs ...),
+# so upgrade installed packages now. Remove once a rebuilt eclipse-temurin image carries the fixes.
+# /usr/bin/pebble is a Go binary shipped in the base image that this service never runs; it carries
+# its own Go stdlib CVEs, so delete it rather than ignore them.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg7.0 \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 COPY --from=build /build/target/mcp-java-0.1.0.jar ./app.jar
 
 # Run as an unprivileged user (Trivy DS-0002)
