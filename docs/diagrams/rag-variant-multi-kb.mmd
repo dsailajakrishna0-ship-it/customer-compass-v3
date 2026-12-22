@@ -1,0 +1,9 @@
+flowchart LR
+  Q[question] --> D{"how to pick<br/>the knowledge base"}
+  D -->|route| R[router model picks]
+  D -->|all| AL[search every one,<br/>merge by rank]
+  D -->|agent| AG[model calls a<br/>search tool]
+  R --> K[("CRM documents,<br/>docs, agri-supply")]
+  AL --> K
+  AG --> K
+  K --> A[answer with sources<br/>naming the knowledge base]

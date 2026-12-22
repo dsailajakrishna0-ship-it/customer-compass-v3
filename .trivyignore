@@ -1,0 +1,6 @@
+# Advisories with NO fixed release yet (checked 2026-12-22). orjson 3.13.0 is the newest release and the
+# advisories list 3.13.0 as the last affected version. orjson is a transitive dependency (LangGraph, LangSmith).
+# Remove each id once a fixed release exists and the lock files use it. Same policy as ADR 0003.
+CVE-2026-120506
+CVE-2026-111182
+CVE-2026-111186

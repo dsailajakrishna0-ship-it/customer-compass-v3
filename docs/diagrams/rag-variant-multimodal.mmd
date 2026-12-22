@@ -1,0 +1,7 @@
+flowchart LR
+  I[picture or scanned page] --> V["vision model<br/>writes a caption"]
+  V --> X[("caption is chunked,<br/>embedded, stored")]
+  Q[question] --> X
+  X --> B[best captions]
+  B --> L["vision model looks at<br/>the best 1 or 2 pictures"]
+  L --> A[answer]

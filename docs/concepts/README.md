@@ -1,10 +1,16 @@
 # Concepts
 
-> **Status:** not written yet. This section is **assembled at the end of V3 (Stage 9)** from the [stage guides](../stages/README.md), once every concept has been built, measured and explained in context.
+> **Status:** one note is written so far: [🟪RAG variants](rag-variants.md). The rest of this section is **assembled at the end of V3 (Stage 9)** from the [stage guides](../stages/README.md), once every concept has been built, measured and explained in context.
 
 Until then, learn each idea in the stage that introduces it. The guides are the primary material; this section will be the study companion.
 
 **AI colour code:** 🟪 concept · 🟦 framework or tool · 🟩 data store or service · 🟧 model. Unmarked technical terms are ordinary software. [A to Z list](../ai-terms.md)
+
+## Written so far
+
+| Note | What you get |
+| --- | --- |
+| [🟪RAG variants](rag-variants.md) | Fifteen ways to change the plain search-then-answer pipeline, each with a diagram, a worked example on the fictional CRM data, what it costs, when not to use it, and whether this project (Python and Java) builds it. Ends with a comparison table and a "which one when" table |
 
 ## What it will contain
 

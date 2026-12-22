@@ -1,0 +1,9 @@
+flowchart LR
+  Q[question] --> V["model writes<br/>3 versions of it"]
+  V --> S1[search 1]
+  V --> S2[search 2]
+  V --> S3[search 3]
+  S1 --> F["merge by rank<br/>RRF"]
+  S2 --> F
+  S3 --> F
+  F --> A[best chunks]

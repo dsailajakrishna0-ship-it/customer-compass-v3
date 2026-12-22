@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: apps/api-py/uv.lock
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -137,15 +137,20 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Python dependency audit (pip-audit)
         run: |
+          # Advisories with NO fixed release yet (checked 2026-12-22: orjson 3.13.0 and pillow 13.0.0 are the
+          # newest releases and the advisories list no fixed version). orjson is only a transitive dependency
+          # (LangGraph and LangSmith); the pillow advisory is in ImageMath, which this repo does not use.
+          # Remove each id as soon as a fixed release ships and the lock file has moved to it (ADR 0003).
+          IGNORE="--ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9"
           cd apps/api-py
           uv export --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip $IGNORE
           cd ../../comparisons
           uv export --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements-lab.txt"
-          uvx pip-audit -r "$RUNNER_TEMP/requirements-lab.txt" --no-deps --disable-pip
+          uvx pip-audit -r "$RUNNER_TEMP/requirements-lab.txt" --no-deps --disable-pip $IGNORE
       - name: Web dependency audit (npm)
         run: npm audit --omit=dev --audit-level=high
       - name: Trivy (repo files and Dockerfile)
@@ -155,6 +160,7 @@ jobs:
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
           skip-dirs: node_modules,apps/api-py/.venv
+          trivyignores: .trivyignore
           exit-code: "1"
       - name: Build the API image
         run: docker build -t customer-compass-api:ci apps/api-py

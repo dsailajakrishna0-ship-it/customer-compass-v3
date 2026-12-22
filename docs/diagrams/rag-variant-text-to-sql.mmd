@@ -1,0 +1,5 @@
+flowchart LR
+  Q["question about counts<br/>or totals"] --> T["model picks a tool<br/>with typed arguments"]
+  T --> API["CRM tool<br/>runs a fixed query"]
+  API --> DB[("Postgres rows")]
+  DB --> M[model words the result]
