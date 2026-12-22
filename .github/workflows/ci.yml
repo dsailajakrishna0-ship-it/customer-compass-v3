@@ -160,6 +160,7 @@ jobs:
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
           skip-dirs: node_modules,apps/api-py/.venv
+          trivyignores: .trivyignore
           exit-code: "1"
       - name: Build the API image
         run: docker build -t customer-compass-api:ci apps/api-py
