@@ -140,12 +140,17 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Python dependency audit (pip-audit)
         run: |
+          # Advisories with NO fixed release yet (checked 2026-12-22: orjson 3.13.0 and pillow 13.0.0 are the
+          # newest releases and the advisories list no fixed version). orjson is only a transitive dependency
+          # (LangGraph and LangSmith); the pillow advisory is in ImageMath, which this repo does not use.
+          # Remove each id as soon as a fixed release ships and the lock file has moved to it (ADR 0003).
+          IGNORE="--ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9"
           cd apps/api-py
           uv export --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip
+          uvx pip-audit -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip $IGNORE
           cd ../../comparisons
           uv export --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements-lab.txt"
-          uvx pip-audit -r "$RUNNER_TEMP/requirements-lab.txt" --no-deps --disable-pip
+          uvx pip-audit -r "$RUNNER_TEMP/requirements-lab.txt" --no-deps --disable-pip $IGNORE
       - name: Web dependency audit (npm)
         run: npm audit --omit=dev --audit-level=high
       - name: Trivy (repo files and Dockerfile)
