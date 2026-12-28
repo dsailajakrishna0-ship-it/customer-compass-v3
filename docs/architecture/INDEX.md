@@ -8,6 +8,8 @@ Classification: Private – Draft · Version 0.1 · Applies to: V2 baseline, Sta
 
 **Tags:** `[APP]` business, `[SRE]` operations, `[AI]` AI, `[ARCH]` structure. Colours and rules: [03](non-diagrams/03-conventions-and-colour-legend.md).
 
+Editable draw.io copies of the Mermaid diagrams: [drawio/README.md](drawio/README.md).
+
 ## 1. Written in this release (version 0.1)
 
 | No. | Document | Tag | Owner | Folder | What it is |
